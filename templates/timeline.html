@@ -1,0 +1,719 @@
+
+<section class="timeline-section">
+
+    <style>
+        .timeline-section {
+            padding-top: 30px;
+        }
+
+        .timeline-panel {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 22px;
+            margin-bottom: 22px;
+            min-width: 0;
+        }
+
+        .timeline-panel h2 {
+            font-family: var(--heading-font);
+            font-size: 18px;
+            margin: 8px 0;
+        }
+
+        .timeline-description,
+        .timeline-note {
+            color: var(--muted);
+            font-size: 12px;
+            line-height: 1.7;
+        }
+
+        .timeline-toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: end;
+            gap: 14px;
+            margin-top: 20px;
+        }
+
+        .timeline-field {
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+            min-width: 150px;
+            flex: 1;
+        }
+
+        .timeline-field label {
+            color: var(--muted);
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: .5px;
+            text-transform: uppercase;
+        }
+
+        .timeline-field input,
+        .timeline-field select {
+            width: 100%;
+            min-height: 40px;
+            padding: 9px 11px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            background: #0c1422;
+            color: var(--text);
+            font-size: 12px;
+        }
+
+        .timeline-button {
+            min-height: 40px;
+            padding: 10px 15px;
+            border: 0;
+            border-radius: 6px;
+            background: var(--primary);
+            color: white;
+            font-size: 11px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .timeline-button.secondary {
+            background: var(--surface-light);
+            border: 1px solid var(--border);
+        }
+
+        .timeline-button:disabled {
+            opacity: .55;
+            cursor: not-allowed;
+        }
+
+        .timeline-summary {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 13px;
+            margin-bottom: 22px;
+        }
+
+        .timeline-stat {
+            padding: 17px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            background: var(--surface);
+            min-width: 0;
+        }
+
+        .timeline-stat-label {
+            display: block;
+            color: var(--muted);
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: .5px;
+        }
+
+        .timeline-stat-value {
+            display: block;
+            margin-top: 9px;
+            color: var(--text);
+            font-size: 25px;
+            font-weight: 700;
+        }
+
+        .timeline-table-wrapper {
+            width: 100%;
+            overflow-x: auto;
+        }
+
+        .timeline-table {
+            width: 100%;
+            min-width: 1050px;
+            border-collapse: collapse;
+            text-align: left;
+        }
+
+        .timeline-table th {
+            padding: 12px;
+            color: var(--muted);
+            background: #0c1422;
+            border-bottom: 1px solid var(--border);
+            font-size: 10px;
+            letter-spacing: .5px;
+            text-transform: uppercase;
+        }
+
+        .timeline-table td {
+            padding: 13px 12px;
+            border-bottom: 1px solid var(--border);
+            color: var(--text);
+            font-size: 11px;
+            vertical-align: top;
+            overflow-wrap: anywhere;
+        }
+
+        .timeline-table tr:last-child td {
+            border-bottom: 0;
+        }
+
+        .timeline-empty {
+            padding: 25px !important;
+            color: var(--muted) !important;
+            text-align: center;
+        }
+
+        .timeline-type {
+            display: inline-block;
+            padding: 5px 8px;
+            border-radius: 4px;
+            background: rgba(67, 136, 255, .12);
+            color: #93c5fd;
+            font-size: 9px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .timeline-status {
+            display: inline-block;
+            padding: 5px 8px;
+            border-radius: 4px;
+            background: rgba(148, 163, 184, .12);
+            color: #cbd5e1;
+            font-size: 9px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .timeline-status.completed,
+        .timeline-status.verified,
+        .timeline-status.preserved,
+        .timeline-status.resolved {
+            background: rgba(52, 211, 153, .12);
+            color: #6ee7b7;
+        }
+
+        .timeline-status.failed,
+        .timeline-status.compromised,
+        .timeline-status.error {
+            background: rgba(248, 113, 113, .12);
+            color: #fca5a5;
+        }
+
+        .timeline-status.investigating,
+        .timeline-status.medium,
+        .timeline-status.open {
+            background: rgba(245, 158, 11, .12);
+            color: #fcd34d;
+        }
+
+        .timeline-message {
+            display: none;
+            padding: 12px 14px;
+            margin-top: 15px;
+            border-radius: 6px;
+            font-size: 12px;
+            line-height: 1.6;
+            overflow-wrap: anywhere;
+        }
+
+        .timeline-message.visible {
+            display: block;
+        }
+
+        .timeline-message.error {
+            color: #fca5a5;
+            border: 1px solid rgba(248, 113, 113, .4);
+            background: rgba(248, 113, 113, .08);
+        }
+
+        .timeline-message.info {
+            color: #93c5fd;
+            border: 1px solid rgba(67, 136, 255, .4);
+            background: rgba(67, 136, 255, .08);
+        }
+
+        .timeline-details {
+            margin-top: 20px;
+        }
+
+        .timeline-details[hidden] {
+            display: none;
+        }
+
+        .timeline-details pre {
+            max-height: 350px;
+            overflow: auto;
+            padding: 16px;
+            border: 1px solid var(--border);
+            border-radius: 7px;
+            background: #080e18;
+            color: #cbd5e1;
+            font-family: Consolas, "Courier New", monospace;
+            font-size: 11px;
+            line-height: 1.6;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+        }
+
+        .timeline-note {
+            margin-top: 15px;
+        }
+
+        @media (max-width: 700px) {
+            .timeline-summary {
+                grid-template-columns: 1fr;
+            }
+
+            .timeline-panel {
+                padding: 16px;
+            }
+        }
+    </style>
+
+    <div class="timeline-panel">
+        <span class="section-label">FORENSIC EVENT CORRELATION</span>
+        <h2>Investigation Timeline</h2>
+
+        <p class="timeline-description">
+            Review evidence registration, integrity verification, audit
+            activity, forensic analysis executions and threat detections
+            in chronological order.
+        </p>
+
+        <div class="timeline-toolbar">
+            <div class="timeline-field">
+                <label for="timelineEvidenceFilter">Evidence ID</label>
+                <input type="number" id="timelineEvidenceFilter"
+                       min="1" placeholder="All evidence">
+            </div>
+
+            <div class="timeline-field">
+                <label for="timelineTypeFilter">Event Type</label>
+                <select id="timelineTypeFilter">
+                    <option value="">All event types</option>
+                    <option value="EVIDENCE">Evidence</option>
+                    <option value="INTEGRITY">Integrity</option>
+                    <option value="AUDIT">Audit</option>
+                    <option value="MEMORY_ANALYSIS">Memory Analysis</option>
+                    <option value="EVENT_LOG_ANALYSIS">Event Log Analysis</option>
+                    <option value="NETWORK_ANALYSIS">Network Analysis</option>
+                    <option value="THREAT_DETECTION">Threat Detection</option>
+                </select>
+            </div>
+
+            <div class="timeline-field">
+                <label for="timelineStartFilter">Start Date</label>
+                <input type="datetime-local" id="timelineStartFilter">
+            </div>
+
+            <div class="timeline-field">
+                <label for="timelineEndFilter">End Date</label>
+                <input type="datetime-local" id="timelineEndFilter">
+            </div>
+
+            <button type="button" class="timeline-button"
+                    id="applyTimelineFilter">
+                Apply Filters
+            </button>
+
+            <button type="button" class="timeline-button secondary"
+                    id="refreshTimelineButton">
+                Refresh
+            </button>
+
+            <button type="button" class="timeline-button secondary"
+                    id="exportTimelineButton">
+                Export CSV
+            </button>
+        </div>
+
+        <div id="timelineMessage" class="timeline-message"
+             role="status" aria-live="polite"></div>
+    </div>
+
+    <div class="timeline-summary">
+        <div class="timeline-stat">
+            <span class="timeline-stat-label">Events Loaded</span>
+            <span class="timeline-stat-value" id="timelineEventCount">—</span>
+        </div>
+
+        <div class="timeline-stat">
+            <span class="timeline-stat-label">Evidence Records</span>
+            <span class="timeline-stat-value" id="timelineEvidenceCount">—</span>
+        </div>
+
+        <div class="timeline-stat">
+            <span class="timeline-stat-label">Event Categories</span>
+            <span class="timeline-stat-value" id="timelineCategoryCount">—</span>
+        </div>
+    </div>
+
+    <div class="timeline-panel">
+        <span class="section-label">CHRONOLOGICAL RECORDS</span>
+        <h2>Forensic Activity</h2>
+
+        <div class="timeline-table-wrapper">
+            <table class="timeline-table">
+                <thead>
+                    <tr>
+                        <th>Timestamp</th>
+                        <th>Evidence</th>
+                        <th>Event Type</th>
+                        <th>Event</th>
+                        <th>Status</th>
+                        <th>Actor</th>
+                        <th>Source</th>
+                        <th>Details</th>
+                    </tr>
+                </thead>
+
+                <tbody id="timelineTableBody">
+                    <tr>
+                        <td colspan="8" class="timeline-empty">
+                            Loading timeline events...
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <p class="timeline-note">
+            The timeline combines recorded application and analysis
+            timestamps. Windows event-log entries are represented by
+            their analysis activity because individual EVTX event
+            timestamps are not currently stored in the database.
+            Timeline entries are investigative context, not proof
+            of malicious activity.
+        </p>
+    </div>
+
+    <div class="timeline-panel timeline-details" id="timelineDetailsPanel" hidden>
+        <span class="section-label">EVENT INFORMATION</span>
+        <h2 id="timelineDetailsTitle">Timeline Event Details</h2>
+        <pre id="timelineDetailsOutput"></pre>
+
+        <button type="button" class="timeline-button secondary"
+                id="closeTimelineDetails">
+            Close Details
+        </button>
+    </div>
+
+</section>
+
+<script>
+(function () {
+    "use strict";
+
+    const tableBody = document.getElementById("timelineTableBody");
+    const messageBox = document.getElementById("timelineMessage");
+
+    const evidenceFilter = document.getElementById("timelineEvidenceFilter");
+    const typeFilter = document.getElementById("timelineTypeFilter");
+    const startFilter = document.getElementById("timelineStartFilter");
+    const endFilter = document.getElementById("timelineEndFilter");
+
+    const applyButton = document.getElementById("applyTimelineFilter");
+    const refreshButton = document.getElementById("refreshTimelineButton");
+    const exportButton = document.getElementById("exportTimelineButton");
+
+    const eventCount = document.getElementById("timelineEventCount");
+    const evidenceCount = document.getElementById("timelineEvidenceCount");
+    const categoryCount = document.getElementById("timelineCategoryCount");
+
+    const detailsPanel = document.getElementById("timelineDetailsPanel");
+    const detailsTitle = document.getElementById("timelineDetailsTitle");
+    const detailsOutput = document.getElementById("timelineDetailsOutput");
+
+    let currentEvents = [];
+
+    function showMessage(message, type) {
+        messageBox.textContent = message;
+        messageBox.className = "timeline-message visible " + (type || "info");
+    }
+
+    function clearMessage() {
+        messageBox.textContent = "";
+        messageBox.className = "timeline-message";
+    }
+
+    function showEmpty(message) {
+        const row = document.createElement("tr");
+        const cell = document.createElement("td");
+
+        cell.colSpan = 8;
+        cell.className = "timeline-empty";
+        cell.textContent = message;
+
+        row.appendChild(cell);
+        tableBody.replaceChildren(row);
+    }
+
+    function makeCell(value) {
+        const cell = document.createElement("td");
+        cell.textContent =
+            value === null || value === undefined || value === ""
+                ? "—"
+                : String(value);
+        return cell;
+    }
+
+    function makeBadge(value, className) {
+        const badge = document.createElement("span");
+        const normalized = String(value || "UNKNOWN").toLowerCase();
+
+        badge.className = className + " " + normalized;
+        badge.textContent = String(value || "UNKNOWN");
+
+        return badge;
+    }
+
+    function formatDate(value) {
+        if (!value) return "—";
+
+        const date = new Date(String(value).replace(" ", "T"));
+
+        if (Number.isNaN(date.getTime())) {
+            return String(value);
+        }
+
+        return date.toLocaleString();
+    }
+
+    function buildQuery() {
+        const parameters = new URLSearchParams();
+
+        const evidenceValue = evidenceFilter.value.trim();
+
+        if (evidenceValue) {
+            const parsed = Number(evidenceValue);
+
+            if (!Number.isInteger(parsed) || parsed <= 0) {
+                throw new Error("Evidence ID must be a positive integer.");
+            }
+
+            parameters.set("evidence_id", String(parsed));
+        }
+
+        if (typeFilter.value) {
+            parameters.set("event_type", typeFilter.value);
+        }
+
+        if (startFilter.value) {
+            parameters.set(
+                "start",
+                startFilter.value.replace("T", " ") + ":00"
+            );
+        }
+
+        if (endFilter.value) {
+            parameters.set(
+                "end",
+                endFilter.value.replace("T", " ") + ":59"
+            );
+        }
+
+        parameters.set("limit", "1000");
+
+        return parameters.toString();
+    }
+
+    async function fetchTimeline() {
+        const query = buildQuery();
+        const response = await fetch("/api/timeline?" + query);
+        const data = await response.json();
+
+        if (!response.ok || data.success === false) {
+            throw new Error(data.error || "Unable to retrieve timeline.");
+        }
+
+        return data;
+    }
+
+    function showEventDetails(event) {
+        detailsTitle.textContent =
+            event.title || "Timeline Event";
+
+        detailsOutput.textContent = JSON.stringify(event, null, 2);
+        detailsPanel.hidden = false;
+
+        detailsPanel.scrollIntoView({
+            behavior: "smooth",
+            block: "start"
+        });
+    }
+
+    function renderEvents(events) {
+        currentEvents = events;
+
+        eventCount.textContent = events.length;
+
+        evidenceCount.textContent = new Set(
+            events.map(function (event) {
+                return event.evidence_id;
+            })
+        ).size;
+
+        categoryCount.textContent = new Set(
+            events.map(function (event) {
+                return event.event_type;
+            })
+        ).size;
+
+        exportButton.disabled = events.length === 0;
+
+        if (!events.length) {
+            showEmpty("No timeline events match the selected filters.");
+            return;
+        }
+
+        tableBody.replaceChildren();
+
+        events.forEach(function (event) {
+            const row = document.createElement("tr");
+
+            row.appendChild(makeCell(formatDate(event.event_time)));
+
+            row.appendChild(makeCell(
+                "#" + event.evidence_id + " · " + (event.filename || "")
+            ));
+
+            const typeCell = document.createElement("td");
+            typeCell.appendChild(
+                makeBadge(event.event_type, "timeline-type")
+            );
+            row.appendChild(typeCell);
+
+            row.appendChild(makeCell(event.title));
+
+            const statusCell = document.createElement("td");
+            statusCell.appendChild(
+                makeBadge(event.status, "timeline-status")
+            );
+            row.appendChild(statusCell);
+
+            row.appendChild(makeCell(event.actor));
+            row.appendChild(makeCell(
+                event.source_table + " #" + event.source_record_id
+            ));
+
+            const detailsCell = document.createElement("td");
+            const detailsButton = document.createElement("button");
+
+            detailsButton.type = "button";
+            detailsButton.className = "timeline-button secondary";
+            detailsButton.textContent = "View";
+
+            detailsButton.addEventListener("click", function () {
+                showEventDetails(event);
+            });
+
+            detailsCell.appendChild(detailsButton);
+            row.appendChild(detailsCell);
+
+            tableBody.appendChild(row);
+        });
+    }
+
+    async function loadTimeline() {
+        clearMessage();
+
+        applyButton.disabled = true;
+        refreshButton.disabled = true;
+        exportButton.disabled = true;
+
+        showEmpty("Loading timeline events...");
+
+        try {
+            const data = await fetchTimeline();
+
+            renderEvents(data.timeline || []);
+
+            showMessage(
+                "Timeline loaded successfully. " +
+                data.count + " event(s) returned.",
+                "info"
+            );
+
+        } catch (error) {
+            currentEvents = [];
+            eventCount.textContent = "—";
+            evidenceCount.textContent = "—";
+            categoryCount.textContent = "—";
+
+            showEmpty("Unable to load timeline events.");
+            showMessage(error.message, "error");
+
+        } finally {
+            applyButton.disabled = false;
+            refreshButton.disabled = false;
+            exportButton.disabled = currentEvents.length === 0;
+        }
+    }
+
+    function csvValue(value) {
+        const text = value === null || value === undefined
+            ? ""
+            : String(value);
+
+        return '"' + text.replace(/"/g, '""') + '"';
+    }
+
+    function exportCsv() {
+        if (!currentEvents.length) {
+            showMessage("There are no timeline events to export.", "error");
+            return;
+        }
+
+        const columns = [
+            "event_id",
+            "evidence_id",
+            "filename",
+            "event_type",
+            "title",
+            "description",
+            "event_time",
+            "source_table",
+            "source_record_id",
+            "status",
+            "actor"
+        ];
+
+        const rows = [
+            columns.map(csvValue).join(",")
+        ];
+
+        currentEvents.forEach(function (event) {
+            rows.push(
+                columns.map(function (column) {
+                    return csvValue(event[column]);
+                }).join(",")
+            );
+        });
+
+        const csv = "\uFEFF" + rows.join("\r\n");
+        const blob = new Blob([csv], {
+            type: "text/csv;charset=utf-8;"
+        });
+
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+
+        link.href = url;
+        link.download = "forensight_timeline.csv";
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+
+        URL.revokeObjectURL(url);
+
+        showMessage("Timeline CSV export started.", "info");
+    }
+
+    applyButton.addEventListener("click", loadTimeline);
+    refreshButton.addEventListener("click", loadTimeline);
+    exportButton.addEventListener("click", exportCsv);
+
+    document.getElementById("closeTimelineDetails")
+        .addEventListener("click", function () {
+            detailsPanel.hidden = true;
+        });
+
+    loadTimeline();
+})();
+</script>

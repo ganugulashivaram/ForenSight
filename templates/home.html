@@ -1,0 +1,272 @@
+
+{% extends "base.html" %}
+
+{% block title %}ForenSight | Digital Forensics Platform{% endblock %}
+
+{% block content %}
+
+<main>
+
+    <!-- HERO SECTION -->
+    <section class="hero">
+
+        <div class="hero-content">
+
+            <div class="eyebrow">
+                <span class="status-dot"></span>
+                DIGITAL FORENSICS & INCIDENT RESPONSE
+            </div>
+
+            <h1>
+                Investigate Digital Evidence.
+                <span>Understand Every Incident.</span>
+            </h1>
+
+            <p class="hero-description">
+                ForenSight is a digital forensics platform designed
+                to examine memory dumps, analyze Windows event logs,
+                identify suspicious activity and reconstruct security
+                incidents through evidence-based investigation.
+            </p>
+
+            <div class="hero-actions">
+                <a href="#modules" class="button button-primary">
+                    Explore Modules <span>→</span>
+                </a>
+
+                <a href="#about" class="button button-secondary">
+                    About ForenSight
+                </a>
+            </div>
+
+            <div class="hero-note">
+                <span>01</span> Evidence Collection
+                <span class="note-divider">/</span>
+                <span>02</span> Forensic Analysis
+                <span class="note-divider">/</span>
+                <span>03</span> Incident Reconstruction
+            </div>
+
+        </div>
+
+        <div class="hero-visual">
+
+            <div class="visual-glow"></div>
+
+            <div class="visual-card">
+                <div class="visual-card-header">
+                    <span class="terminal-dot red"></span>
+                    <span class="terminal-dot yellow"></span>
+                    <span class="terminal-dot green"></span>
+                    <span class="terminal-title">forensic-analysis</span>
+                </div>
+
+                <div class="terminal-content">
+                    <p><span class="terminal-blue">forensics@system</span>:~$ initialize_analysis</p>
+                    <p class="terminal-muted">Loading forensic modules...</p>
+                    <p><span class="terminal-green">[READY]</span> Evidence Management</p>
+                    <p><span class="terminal-green">[READY]</span> Memory Analysis</p>
+                    <p><span class="terminal-green">[READY]</span> Event Log Analysis</p>
+                    <p><span class="terminal-green">[READY]</span> Timeline Reconstruction</p>
+                    <br>
+                    <p><span class="terminal-blue">forensics@system</span>:~$ <span class="cursor">_</span></p>
+                </div>
+            </div>
+
+            <div class="floating-label label-top">
+                <span class="floating-icon">⌕</span>
+                Evidence Analysis
+            </div>
+
+            <div class="floating-label label-bottom">
+                <span class="floating-icon">✓</span>
+                Integrity Verification
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- ABOUT SECTION -->
+    <section class="section about-section" id="about">
+
+        <div class="section-heading">
+            <span class="section-label">ABOUT THE PLATFORM</span>
+
+            <h2>
+                What is <span>ForenSight?</span>
+            </h2>
+
+            <p>
+                A centralized workspace for digital forensic investigation,
+                designed to help investigators examine evidence, identify
+                suspicious artifacts and understand the sequence of
+                activities during a potential security incident.
+            </p>
+        </div>
+
+        <div class="about-grid">
+
+            <article class="about-card">
+                <div class="card-icon">◈</div>
+                <h3>Evidence-Based Investigation</h3>
+                <p>
+                    Collect, organize and verify digital evidence
+                    before performing forensic analysis.
+                </p>
+            </article>
+
+            <article class="about-card">
+                <div class="card-icon">⌘</div>
+                <h3>Memory & Log Analysis</h3>
+                <p>
+                    Examine memory artifacts and Windows event
+                    records to investigate suspicious activity.
+                </p>
+            </article>
+
+            <article class="about-card">
+                <div class="card-icon">⌁</div>
+                <h3>Incident Reconstruction</h3>
+                <p>
+                    Correlate forensic findings and timestamps
+                    to understand the sequence of observed events.
+                </p>
+            </article>
+
+        </div>
+
+    </section>
+
+
+    <!-- MODULES SECTION -->
+    <section class="section modules-section" id="modules">
+
+        <div class="section-heading">
+            <span class="section-label">PLATFORM MODULES</span>
+
+            <h2>
+                Explore Forensic <span>Capabilities</span>
+            </h2>
+
+            <p>
+                Each module provides a dedicated workspace for
+                a specific forensic investigation operation.
+            </p>
+        </div>
+
+        <div class="module-grid">
+
+            {% for slug, module in modules.items() %}
+
+            <a href="{{ url_for('module_page', slug=slug) }}"
+               class="module-card">
+
+                <div class="module-card-top">
+                    <span class="module-number">
+                        {{ "%02d"|format(loop.index) }}
+                    </span>
+                    <span class="module-arrow">↗</span>
+                </div>
+
+                <div class="module-icon">
+                    {{ module.icon }}
+                </div>
+
+                <h3>{{ module.title }}</h3>
+
+                <p>{{ module.subtitle }}</p>
+
+                <span class="module-link">
+                    Open Module <span>→</span>
+                </span>
+
+            </a>
+
+            {% endfor %}
+
+        </div>
+
+    </section>
+
+
+    <!-- WORKFLOW SECTION -->
+    <section class="section workflow-section">
+
+        <div class="section-heading">
+            <span class="section-label">INVESTIGATION PROCESS</span>
+
+            <h2>
+                From Evidence to <span>Investigation</span>
+            </h2>
+
+            <p>
+                A structured workflow for examining digital
+                evidence and documenting investigation findings.
+            </p>
+        </div>
+
+        <div class="workflow-grid">
+
+            <div class="workflow-step">
+                <span class="step-number">01</span>
+                <h3>Collect Evidence</h3>
+                <p>Upload and register forensic evidence.</p>
+            </div>
+
+            <div class="workflow-step">
+                <span class="step-number">02</span>
+                <h3>Analyze Artifacts</h3>
+                <p>Examine memory dumps and event logs.</p>
+            </div>
+
+            <div class="workflow-step">
+                <span class="step-number">03</span>
+                <h3>Investigate Findings</h3>
+                <p>Review suspicious activity and correlate evidence.</p>
+            </div>
+
+            <div class="workflow-step">
+                <span class="step-number">04</span>
+                <h3>Generate Reports</h3>
+                <p>Document findings and reconstruct incidents.</p>
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- TECHNOLOGY SECTION -->
+    <section class="section technology-section">
+
+        <div class="section-heading">
+            <span class="section-label">TECHNOLOGY STACK</span>
+
+            <h2>
+                Built with <span>Security-Focused Tools</span>
+            </h2>
+        </div>
+
+        <div class="technology-list">
+            <span>Python</span>
+            <span>Flask</span>
+            <span>Volatility 3</span>
+            <span>SQLite</span>
+            <span>HTML5</span>
+            <span>CSS3</span>
+            <span>JavaScript</span>
+            <span>Pytest</span>
+        </div>
+
+        <p class="technology-note">
+            These are the planned project technologies.
+            Features will be enabled as their implementations are completed.
+        </p>
+
+    </section>
+
+</main>
+
+{% endblock %}

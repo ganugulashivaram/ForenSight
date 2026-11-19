@@ -1,0 +1,914 @@
+
+<section class="results-section">
+
+    <style>
+        .results-section { padding-top: 30px; }
+
+        .results-panel {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 22px;
+            margin-bottom: 22px;
+            min-width: 0;
+        }
+
+        .results-panel h2 {
+            font-family: var(--heading-font);
+            font-size: 18px;
+            margin: 8px 0;
+        }
+
+        .results-description, .results-muted {
+            color: var(--muted);
+            font-size: 12px;
+            line-height: 1.7;
+        }
+
+        .results-toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: end;
+            gap: 14px;
+            margin-top: 18px;
+        }
+
+        .results-field {
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+            min-width: 150px;
+        }
+
+        .results-field label {
+            color: var(--muted);
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+        }
+
+        .results-field input, .results-field select {
+            min-height: 40px;
+            padding: 9px 11px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            background: #0c1422;
+            color: var(--text);
+            font-size: 12px;
+        }
+
+        .results-button {
+            min-height: 40px;
+            padding: 10px 15px;
+            border: 0;
+            border-radius: 6px;
+            background: var(--primary);
+            color: white;
+            font-size: 11px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .results-button.secondary {
+            background: var(--surface-light);
+            border: 1px solid var(--border);
+        }
+
+        .results-button:disabled {
+            opacity: 0.55;
+            cursor: not-allowed;
+        }
+
+        .results-summary-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 13px;
+            margin-bottom: 22px;
+        }
+
+        .results-stat {
+            padding: 17px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            background: var(--surface);
+            min-width: 0;
+        }
+
+        .results-stat-label {
+            display: block;
+            color: var(--muted);
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .results-stat-value {
+            display: block;
+            margin-top: 9px;
+            color: var(--text);
+            font-size: 25px;
+            font-weight: 700;
+        }
+
+        .results-stat-detail {
+            display: block;
+            margin-top: 5px;
+            color: var(--muted);
+            font-size: 10px;
+        }
+
+        .results-table-wrapper {
+            width: 100%;
+            overflow-x: auto;
+        }
+
+        .results-table {
+            width: 100%;
+            min-width: 760px;
+            border-collapse: collapse;
+            text-align: left;
+        }
+
+        .results-table th {
+            padding: 12px;
+            color: var(--muted);
+            background: #0c1422;
+            border-bottom: 1px solid var(--border);
+            font-size: 10px;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+        }
+
+        .results-table td {
+            padding: 13px 12px;
+            border-bottom: 1px solid var(--border);
+            color: var(--text);
+            font-size: 11px;
+            vertical-align: top;
+            overflow-wrap: anywhere;
+        }
+
+        .results-table tr:last-child td { border-bottom: 0; }
+
+        .results-empty {
+            padding: 25px !important;
+            color: var(--muted) !important;
+            text-align: center;
+        }
+
+        .results-badge {
+            display: inline-block;
+            padding: 5px 8px;
+            border-radius: 4px;
+            background: rgba(148, 163, 184, 0.12);
+            color: #cbd5e1;
+            font-size: 9px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .results-badge.completed, .results-badge.resolved {
+            background: rgba(52, 211, 153, 0.12);
+            color: #6ee7b7;
+        }
+
+        .results-badge.failed, .results-badge.compromised {
+            background: rgba(248, 113, 113, 0.12);
+            color: #fca5a5;
+        }
+
+        .results-badge.investigating, .results-badge.medium {
+            background: rgba(245, 158, 11, 0.12);
+            color: #fcd34d;
+        }
+
+        .results-badge.high, .results-badge.critical {
+            background: rgba(248, 113, 113, 0.12);
+            color: #fca5a5;
+        }
+
+        .results-small-button {
+            padding: 7px 9px;
+            border: 1px solid var(--border);
+            border-radius: 5px;
+            background: var(--surface-light);
+            color: var(--text);
+            font-size: 10px;
+            cursor: pointer;
+        }
+
+        .results-status-select {
+            max-width: 135px;
+            min-height: 31px;
+            padding: 5px;
+            border: 1px solid var(--border);
+            border-radius: 5px;
+            background: #0c1422;
+            color: var(--text);
+            font-size: 10px;
+        }
+
+        .results-details { margin-top: 20px; }
+        .results-details[hidden] { display: none; }
+
+        .results-details pre {
+            max-height: 480px;
+            overflow: auto;
+            padding: 16px;
+            border: 1px solid var(--border);
+            border-radius: 7px;
+            background: #080e18;
+            color: #cbd5e1;
+            font-family: Consolas, "Courier New", monospace;
+            font-size: 11px;
+            line-height: 1.6;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+        }
+
+        .results-message {
+            display: none;
+            padding: 12px 14px;
+            margin-top: 15px;
+            border-radius: 6px;
+            font-size: 12px;
+            line-height: 1.6;
+        }
+
+        .results-message.visible { display: block; }
+
+        .results-message.error {
+            color: #fca5a5;
+            border: 1px solid rgba(248, 113, 113, 0.4);
+            background: rgba(248, 113, 113, 0.08);
+        }
+
+        .results-message.info {
+            color: #93c5fd;
+            border: 1px solid rgba(67, 136, 255, 0.4);
+            background: rgba(67, 136, 255, 0.08);
+        }
+
+        .results-note {
+            margin-top: 14px;
+            color: var(--muted);
+            font-size: 11px;
+            line-height: 1.7;
+        }
+
+        @media (max-width: 900px) {
+            .results-summary-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        @media (max-width: 500px) {
+            .results-summary-grid { grid-template-columns: 1fr; }
+            .results-panel { padding: 16px; }
+        }
+    </style>
+
+    <div class="results-panel">
+        <span class="section-label">UNIFIED FORENSIC VIEW</span>
+        <h2>Analysis Overview</h2>
+
+        <p class="results-description">
+            Review saved results from memory forensics, Windows event log
+            analysis, network analysis and automated threat detection.
+        </p>
+
+        <div class="results-toolbar">
+            <div class="results-field">
+                <label for="resultsEvidenceFilter">Evidence ID</label>
+                <input type="number" id="resultsEvidenceFilter"
+                       min="1" placeholder="All evidence">
+            </div>
+
+            <button type="button" class="results-button"
+                    id="loadResultsButton">Apply Filter</button>
+
+            <button type="button" class="results-button secondary"
+                    id="refreshResultsButton">Refresh All</button>
+        </div>
+
+        <div id="resultsMessage" class="results-message"
+             role="status" aria-live="polite"></div>
+    </div>
+
+    <div class="results-summary-grid">
+        <div class="results-stat">
+            <span class="results-stat-label">Memory Analyses</span>
+            <span class="results-stat-value" id="memoryTotalCount">—</span>
+            <span class="results-stat-detail">Saved analysis records</span>
+        </div>
+
+        <div class="results-stat">
+            <span class="results-stat-label">Event Log Analyses</span>
+            <span class="results-stat-value" id="eventTotalCount">—</span>
+            <span class="results-stat-detail">Saved EVTX analyses</span>
+        </div>
+
+        <div class="results-stat">
+            <span class="results-stat-label">Network Analyses</span>
+            <span class="results-stat-value" id="networkTotalCount">—</span>
+            <span class="results-stat-detail">Saved packet analyses</span>
+        </div>
+
+        <div class="results-stat">
+            <span class="results-stat-label">Threat Detections</span>
+            <span class="results-stat-value" id="detectionTotalCount">—</span>
+            <span class="results-stat-detail">Generated detection records</span>
+        </div>
+    </div>
+
+    <div class="results-panel">
+        <span class="section-label">MEMORY FORENSICS</span>
+        <h2>Memory Analysis History</h2>
+
+        <div class="results-table-wrapper">
+            <table class="results-table">
+                <thead>
+                    <tr>
+                        <th>Analysis ID</th>
+                        <th>Evidence</th>
+                        <th>Plugin</th>
+                        <th>Status</th>
+                        <th>Return Code</th>
+                        <th>Completed At</th>
+                        <th>Details</th>
+                    </tr>
+                </thead>
+                <tbody id="memoryResultsBody">
+                    <tr><td colspan="7" class="results-empty">Loading...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="results-panel">
+        <span class="section-label">WINDOWS EVENT LOGS</span>
+        <h2>Event Log Analysis History</h2>
+
+        <div class="results-table-wrapper">
+            <table class="results-table">
+                <thead>
+                    <tr>
+                        <th>Analysis ID</th>
+                        <th>Evidence</th>
+                        <th>Status</th>
+                        <th>Total Events</th>
+                        <th>Recognized</th>
+                        <th>Failed Logons</th>
+                        <th>Successful Logons</th>
+                        <th>Details</th>
+                    </tr>
+                </thead>
+                <tbody id="eventResultsBody">
+                    <tr><td colspan="8" class="results-empty">Loading...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="results-panel">
+        <span class="section-label">NETWORK FORENSICS</span>
+        <h2>Network Analysis History</h2>
+
+        <div class="results-table-wrapper">
+            <table class="results-table">
+                <thead>
+                    <tr>
+                        <th>Analysis ID</th>
+                        <th>Evidence</th>
+                        <th>Status</th>
+                        <th>Total Packets</th>
+                        <th>TCP</th>
+                        <th>UDP</th>
+                        <th>DNS</th>
+                        <th>Details</th>
+                    </tr>
+                </thead>
+                <tbody id="networkResultsBody">
+                    <tr><td colspan="8" class="results-empty">Loading...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="results-panel">
+        <span class="section-label">AUTOMATED DETECTION</span>
+        <h2>Threat Detection Results</h2>
+
+        <div class="results-toolbar">
+            <div class="results-field">
+                <label for="detectionSeverityFilter">Severity</label>
+                <select id="detectionSeverityFilter">
+                    <option value="">All severities</option>
+                    <option value="LOW">Low</option>
+                    <option value="MEDIUM">Medium</option>
+                    <option value="HIGH">High</option>
+                    <option value="CRITICAL">Critical</option>
+                </select>
+            </div>
+
+            <div class="results-field">
+                <label for="detectionStatusFilter">Status</label>
+                <select id="detectionStatusFilter">
+                    <option value="">All statuses</option>
+                    <option value="OPEN">Open</option>
+                    <option value="INVESTIGATING">Investigating</option>
+                    <option value="RESOLVED">Resolved</option>
+                </select>
+            </div>
+
+            <div class="results-field">
+                <label for="detectionSourceFilter">Source</label>
+                <select id="detectionSourceFilter">
+                    <option value="">All sources</option>
+                    <option value="MEMORY">Memory</option>
+                    <option value="NETWORK">Network</option>
+                    <option value="EVENT_LOG">Event Log</option>
+                </select>
+            </div>
+
+            <button type="button" class="results-button secondary"
+                    id="filterDetectionsButton">Filter Detections</button>
+        </div>
+
+        <div class="results-table-wrapper" style="margin-top: 18px;">
+            <table class="results-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Evidence</th>
+                        <th>Source</th>
+                        <th>Detection</th>
+                        <th>Severity</th>
+                        <th>Confidence</th>
+                        <th>Status</th>
+                        <th>Update Status</th>
+                    </tr>
+                </thead>
+                <tbody id="detectionResultsBody">
+                    <tr><td colspan="8" class="results-empty">Loading...</td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        <p class="results-note">
+            Detection results are investigative leads generated by configured
+            rules. A suspicious port or executable-writable memory region does
+            not independently prove malicious activity. Review the underlying
+            analysis before drawing conclusions.
+        </p>
+    </div>
+
+    <div class="results-panel results-details" id="resultDetailsPanel" hidden>
+        <div class="evidence-toolbar">
+            <div>
+                <span class="section-label">SAVED ANALYSIS</span>
+                <h2 id="resultDetailsTitle">Analysis Details</h2>
+            </div>
+
+            <button type="button" class="results-button secondary"
+                    id="closeResultDetailsButton">Close Details</button>
+        </div>
+
+        <pre id="resultDetailsOutput">Select an analysis to view its details.</pre>
+    </div>
+
+</section>
+
+<script>
+(function () {
+    "use strict";
+
+    const memoryBody = document.getElementById("memoryResultsBody");
+    const eventBody = document.getElementById("eventResultsBody");
+    const networkBody = document.getElementById("networkResultsBody");
+    const detectionBody = document.getElementById("detectionResultsBody");
+
+    const evidenceFilter = document.getElementById("resultsEvidenceFilter");
+    const messageBox = document.getElementById("resultsMessage");
+
+    const loadButton = document.getElementById("loadResultsButton");
+    const refreshButton = document.getElementById("refreshResultsButton");
+
+    const detailsPanel = document.getElementById("resultDetailsPanel");
+    const detailsTitle = document.getElementById("resultDetailsTitle");
+    const detailsOutput = document.getElementById("resultDetailsOutput");
+
+    const memoryCount = document.getElementById("memoryTotalCount");
+    const eventCount = document.getElementById("eventTotalCount");
+    const networkCount = document.getElementById("networkTotalCount");
+    const detectionCount = document.getElementById("detectionTotalCount");
+
+    // Every value must become a TD. Never append a span or button
+    // directly to a TR because browsers will rearrange invalid table markup.
+    function createRow(values) {
+        const row = document.createElement("tr");
+
+        values.forEach(function (value) {
+            if (value instanceof HTMLTableCellElement) {
+                row.appendChild(value);
+                return;
+            }
+
+            const cell = document.createElement("td");
+
+            if (value instanceof Node) {
+                cell.appendChild(value);
+            } else {
+                cell.textContent =
+                    value === null || value === undefined || value === ""
+                        ? "—"
+                        : String(value);
+            }
+
+            row.appendChild(cell);
+        });
+
+        return row;
+    }
+
+    function emptyRow(body, columns, message) {
+        const row = document.createElement("tr");
+        const cell = document.createElement("td");
+
+        cell.colSpan = columns;
+        cell.className = "results-empty";
+        cell.textContent = message;
+
+        row.appendChild(cell);
+        body.replaceChildren(row);
+    }
+
+    function makeBadge(value) {
+        const badge = document.createElement("span");
+        const normalized = String(value || "UNKNOWN").toLowerCase();
+
+        badge.className = "results-badge " + normalized;
+        badge.textContent = String(value || "UNKNOWN");
+
+        return badge;
+    }
+
+    function showMessage(message, type) {
+        messageBox.textContent = message;
+        messageBox.className = "results-message visible " + (type || "info");
+    }
+
+    function clearMessage() {
+        messageBox.textContent = "";
+        messageBox.className = "results-message";
+    }
+
+    function getEvidenceQuery() {
+        const value = evidenceFilter.value.trim();
+
+        if (!value) return "";
+
+        const parsed = Number(value);
+
+        if (!Number.isInteger(parsed) || parsed <= 0) {
+            throw new Error("Evidence ID must be a positive integer.");
+        }
+
+        return "?evidence_id=" + encodeURIComponent(String(parsed));
+    }
+
+    function getDetectionQuery() {
+        const parameters = new URLSearchParams();
+        const evidenceValue = evidenceFilter.value.trim();
+
+        if (evidenceValue) {
+            const parsed = Number(evidenceValue);
+
+            if (!Number.isInteger(parsed) || parsed <= 0) {
+                throw new Error("Evidence ID must be a positive integer.");
+            }
+
+            parameters.set("evidence_id", String(parsed));
+        }
+
+        const severity = document.getElementById("detectionSeverityFilter").value;
+        const status = document.getElementById("detectionStatusFilter").value;
+        const source = document.getElementById("detectionSourceFilter").value;
+
+        if (severity) parameters.set("severity", severity);
+        if (status) parameters.set("status", status);
+        if (source) parameters.set("source_type", source);
+
+        const query = parameters.toString();
+        return query ? "?" + query : "";
+    }
+
+    async function fetchJson(url, options) {
+        const response = await fetch(url, options);
+        const data = await response.json();
+
+        if (!response.ok || data.success === false) {
+            throw new Error(data.error || "Request failed: " + response.status);
+        }
+
+        return data;
+    }
+
+    function formatDate(value) {
+        if (!value) return "—";
+
+        const date = new Date(value);
+
+        if (Number.isNaN(date.getTime())) {
+            return String(value);
+        }
+
+        return date.toLocaleString();
+    }
+
+    async function viewDetails(type, id) {
+        const endpoints = {
+            memory: "/api/memory/analyses/",
+            event: "/api/event-logs/analyses/",
+            network: "/api/network/analyses/"
+        };
+
+        const endpoint = endpoints[type];
+        if (!endpoint) return;
+
+        detailsPanel.hidden = false;
+        detailsTitle.textContent = type.toUpperCase() + " Analysis #" + id;
+        detailsOutput.textContent = "Loading analysis details...";
+
+        detailsPanel.scrollIntoView({
+            behavior: "smooth",
+            block: "start"
+        });
+
+        try {
+            const data = await fetchJson(endpoint + encodeURIComponent(id));
+            detailsOutput.textContent = JSON.stringify(data, null, 2);
+        } catch (error) {
+            detailsOutput.textContent =
+                "Unable to load analysis details: " + error.message;
+        }
+    }
+
+    function createDetailsButton(type, id) {
+        const button = document.createElement("button");
+
+        button.type = "button";
+        button.className = "results-small-button";
+        button.textContent = "View";
+
+        button.addEventListener("click", function () {
+            viewDetails(type, id);
+        });
+
+        return button;
+    }
+
+    function renderMemory(records) {
+        memoryCount.textContent = records.length;
+
+        if (!records.length) {
+            emptyRow(memoryBody, 7, "No memory analysis records found.");
+            return;
+        }
+
+        memoryBody.replaceChildren();
+
+        records.forEach(function (record) {
+            memoryBody.appendChild(createRow([
+                record.id,
+                record.evidence_id,
+                record.plugin,
+                makeBadge(record.status),
+                record.return_code,
+                formatDate(record.completed_at),
+                createDetailsButton("memory", record.id)
+            ]));
+        });
+    }
+
+    function renderEvents(records) {
+        eventCount.textContent = records.length;
+
+        if (!records.length) {
+            emptyRow(eventBody, 8, "No event log analysis records found.");
+            return;
+        }
+
+        eventBody.replaceChildren();
+
+        records.forEach(function (record) {
+            eventBody.appendChild(createRow([
+                record.id,
+                record.evidence_id + " · " + (record.filename || ""),
+                makeBadge(record.status),
+                record.total_events,
+                record.recognized_events,
+                record.failed_logon_count,
+                record.successful_logon_count,
+                createDetailsButton("event", record.id)
+            ]));
+        });
+    }
+
+    function renderNetworks(records) {
+        networkCount.textContent = records.length;
+
+        if (!records.length) {
+            emptyRow(networkBody, 8, "No network analysis records found.");
+            return;
+        }
+
+        networkBody.replaceChildren();
+
+        records.forEach(function (record) {
+            networkBody.appendChild(createRow([
+                record.id,
+                record.evidence_id + " · " + (record.filename || ""),
+                makeBadge(record.status),
+                record.total_packets,
+                record.tcp_packets,
+                record.udp_packets,
+                record.dns_packets,
+                createDetailsButton("network", record.id)
+            ]));
+        });
+    }
+
+    // updateSummary=false keeps the overall dashboard count unchanged
+    // when the user filters the visible detection rows.
+    function renderDetections(records, updateSummary) {
+        if (updateSummary !== false) {
+            detectionCount.textContent = records.length;
+        }
+
+        if (!records.length) {
+            emptyRow(
+                detectionBody,
+                8,
+                "No threat detections match the selected filters."
+            );
+            return;
+        }
+
+        detectionBody.replaceChildren();
+
+        records.forEach(function (record) {
+            const statusSelect = document.createElement("select");
+            statusSelect.className = "results-status-select";
+
+            ["OPEN", "INVESTIGATING", "RESOLVED"].forEach(function (status) {
+                const option = document.createElement("option");
+                option.value = status;
+                option.textContent = status;
+                option.selected = record.status === status;
+                statusSelect.appendChild(option);
+            });
+
+            const saveButton = document.createElement("button");
+            saveButton.type = "button";
+            saveButton.className = "results-small-button";
+            saveButton.textContent = "Save";
+
+            saveButton.addEventListener("click", async function () {
+                saveButton.disabled = true;
+                saveButton.textContent = "Saving...";
+
+                try {
+                    await fetchJson(
+                        "/api/threat-detection/" +
+                        encodeURIComponent(record.id) +
+                        "/status",
+                        {
+                            method: "PATCH",
+                            headers: {
+                                "Content-Type": "application/json"
+                            },
+                            body: JSON.stringify({
+                                status: statusSelect.value
+                            })
+                        }
+                    );
+
+                    showMessage(
+                        "Detection #" + record.id + " status updated.",
+                        "info"
+                    );
+
+                    await loadDetections(false);
+                } catch (error) {
+                    showMessage(
+                        "Unable to update detection: " + error.message,
+                        "error"
+                    );
+                } finally {
+                    saveButton.disabled = false;
+                    saveButton.textContent = "Save";
+                }
+            });
+
+            const updateCell = document.createElement("td");
+            updateCell.appendChild(statusSelect);
+            updateCell.appendChild(document.createTextNode(" "));
+            updateCell.appendChild(saveButton);
+
+            detectionBody.appendChild(createRow([
+                record.id,
+                record.evidence_id + " · " + (record.filename || ""),
+                record.source_type,
+                record.title,
+                makeBadge(record.severity),
+                record.confidence,
+                makeBadge(record.status),
+                updateCell
+            ]));
+        });
+    }
+
+    async function loadDetections(updateSummary) {
+        const query = getDetectionQuery();
+        const data = await fetchJson("/api/threat-detection" + query);
+
+        renderDetections(data.detections || [], updateSummary === true);
+    }
+
+    async function loadAllResults() {
+        clearMessage();
+
+        let query;
+
+        try {
+            query = getEvidenceQuery();
+        } catch (error) {
+            showMessage(error.message, "error");
+            return;
+        }
+
+        loadButton.disabled = true;
+        refreshButton.disabled = true;
+
+        emptyRow(memoryBody, 7, "Loading memory analyses...");
+        emptyRow(eventBody, 8, "Loading event log analyses...");
+        emptyRow(networkBody, 8, "Loading network analyses...");
+        emptyRow(detectionBody, 8, "Loading threat detections...");
+
+        try {
+            const responses = await Promise.all([
+                fetchJson("/api/memory/analyses" + query),
+                fetchJson("/api/event-logs/analyses" + query),
+                fetchJson("/api/network/analyses" + query),
+                fetchJson("/api/threat-detection" + getDetectionQuery())
+            ]);
+
+            renderMemory(responses[0].analyses || []);
+            renderEvents(responses[1].analyses || []);
+            renderNetworks(responses[2].analyses || []);
+
+            // Full dashboard load updates the total detection count.
+            renderDetections(responses[3].detections || [], true);
+
+            showMessage("Analysis results loaded successfully.", "info");
+
+        } catch (error) {
+            showMessage(
+                "Unable to load all analysis results: " + error.message,
+                "error"
+            );
+
+            emptyRow(memoryBody, 7, "Unable to load memory analyses.");
+            emptyRow(eventBody, 8, "Unable to load event log analyses.");
+            emptyRow(networkBody, 8, "Unable to load network analyses.");
+            emptyRow(detectionBody, 8, "Unable to load threat detections.");
+
+        } finally {
+            loadButton.disabled = false;
+            refreshButton.disabled = false;
+        }
+    }
+
+    document.getElementById("filterDetectionsButton")
+        .addEventListener("click", async function () {
+            try {
+                await loadDetections(false);
+                showMessage("Threat detection filters applied.", "info");
+            } catch (error) {
+                showMessage(error.message, "error");
+            }
+        });
+
+    loadButton.addEventListener("click", loadAllResults);
+    refreshButton.addEventListener("click", loadAllResults);
+
+    document.getElementById("closeResultDetailsButton")
+        .addEventListener("click", function () {
+            detailsPanel.hidden = true;
+        });
+
+    loadAllResults();
+})();
+</script>

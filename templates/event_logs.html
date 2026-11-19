@@ -1,0 +1,641 @@
+
+<style>
+    .event-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 14px;
+        margin: 20px 0;
+    }
+
+    .event-stat {
+        padding: 18px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+    }
+
+    .event-stat-label {
+        display: block;
+        color: var(--muted);
+        font-size: 10px;
+        text-transform: uppercase;
+        margin-bottom: 9px;
+    }
+
+    .event-stat-value {
+        font-size: 25px;
+        font-weight: 700;
+    }
+
+    .event-controls {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 15px;
+        align-items: end;
+    }
+
+    .event-controls label {
+        display: block;
+        color: var(--muted);
+        font-size: 11px;
+        margin-bottom: 8px;
+    }
+
+    .event-controls select {
+        width: 100%;
+        min-height: 43px;
+        padding: 10px;
+        background: #0c1422;
+        color: var(--text);
+        border: 1px solid var(--border);
+        border-radius: 6px;
+    }
+
+    .event-message {
+        display: none;
+        padding: 12px;
+        margin-top: 16px;
+        border-radius: 6px;
+        font-size: 12px;
+        overflow-wrap: anywhere;
+    }
+
+    .event-message.visible {
+        display: block;
+    }
+
+    .event-message.info {
+        color: #93c5fd;
+        background: rgba(67,136,255,.1);
+    }
+
+    .event-message.success {
+        color: #6ee7b7;
+        background: rgba(52,211,153,.1);
+    }
+
+    .event-message.error {
+        color: #fca5a5;
+        background: rgba(248,113,113,.1);
+    }
+
+    .event-table {
+        width: 100%;
+        min-width: 650px;
+        border-collapse: collapse;
+    }
+
+    .event-table th,
+    .event-table td {
+        padding: 12px;
+        border-bottom: 1px solid var(--border);
+        text-align: left;
+        font-size: 12px;
+    }
+
+    .event-table th {
+        color: var(--muted);
+        background: #0c1422;
+        font-size: 10px;
+        text-transform: uppercase;
+    }
+
+    .event-status {
+        display: inline-block;
+        padding: 5px 8px;
+        border-radius: 4px;
+        background: rgba(52,211,153,.12);
+        color: #6ee7b7;
+        font-size: 10px;
+        font-weight: 700;
+    }
+
+    .event-result-output {
+        max-height: 350px;
+        overflow: auto;
+        padding: 15px;
+        background: #080e18;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        color: #cbd5e1;
+        font-family: Consolas, monospace;
+        font-size: 11px;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+    }
+
+    @media(max-width: 750px) {
+        .event-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        .event-controls {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+
+<section class="memory-section" id="eventLogWorkspace">
+
+    <div class="evidence-panel">
+        <span class="section-label">WINDOWS EVENT FORENSICS</span>
+        <h2>Analyze Windows Event Logs</h2>
+
+        <p class="evidence-description">
+            Select registered EVTX evidence. ForenSight verifies
+            its integrity before parsing and classifying event records.
+        </p>
+
+        <form id="eventLogForm">
+            <div class="event-controls">
+                <div>
+                    <label for="eventEvidenceSelect">
+                        Registered EVTX Evidence
+                    </label>
+
+                    <select id="eventEvidenceSelect" required>
+                        <option value="">Loading evidence...</option>
+                    </select>
+                </div>
+
+                <button
+                    type="submit"
+                    class="evidence-button"
+                    id="runEventAnalysisButton">
+                    Run Event Analysis
+                </button>
+            </div>
+        </form>
+
+        <div
+            id="eventAnalysisMessage"
+            class="event-message"
+            role="status"
+            aria-live="polite">
+        </div>
+    </div>
+
+    <section id="eventResultSection" hidden>
+        <div class="evidence-panel">
+            <span class="section-label">ANALYSIS SUMMARY</span>
+            <h2>Event Analysis Results</h2>
+
+            <div class="event-grid">
+                <div class="event-stat">
+                    <span class="event-stat-label">Total Events</span>
+                    <span class="event-stat-value" id="eventTotal">0</span>
+                </div>
+
+                <div class="event-stat">
+                    <span class="event-stat-label">Recognized Events</span>
+                    <span class="event-stat-value" id="eventRecognized">0</span>
+                </div>
+
+                <div class="event-stat">
+                    <span class="event-stat-label">Failed Logons</span>
+                    <span class="event-stat-value" id="eventFailed">0</span>
+                </div>
+
+                <div class="event-stat">
+                    <span class="event-stat-label">Successful Logons</span>
+                    <span class="event-stat-value" id="eventSuccessful">0</span>
+                </div>
+            </div>
+
+            <div class="event-stat">
+                <span class="event-stat-label">Process Creation Events</span>
+                <span class="event-stat-value" id="eventProcesses">0</span>
+            </div>
+
+            <h3 class="history-subheading">Event ID Distribution</h3>
+
+            <div class="evidence-table-wrapper">
+                <table class="event-table">
+                    <thead>
+                        <tr>
+                            <th>Event ID</th>
+                            <th>Event Count</th>
+                            <th>Classification</th>
+                        </tr>
+                    </thead>
+                    <tbody id="eventCountsBody"></tbody>
+                </table>
+            </div>
+
+            <p class="evidence-note" id="eventResultNote"></p>
+        </div>
+    </section>
+
+    <div class="evidence-panel">
+        <div class="evidence-toolbar">
+            <div>
+                <span class="section-label">SAVED ANALYSES</span>
+                <h2>Event Log Analysis History</h2>
+                <span class="evidence-count" id="eventHistoryCount">
+                    Loading history...
+                </span>
+            </div>
+
+            <button
+                type="button"
+                class="evidence-button secondary"
+                id="refreshEventHistoryButton">
+                Refresh History
+            </button>
+        </div>
+
+        <div class="evidence-table-wrapper">
+            <table class="event-table">
+                <thead>
+                    <tr>
+                        <th>Analysis ID</th>
+                        <th>Evidence ID</th>
+                        <th>Total Events</th>
+                        <th>Failed Logons</th>
+                        <th>Status</th>
+                        <th>Started At</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+
+                <tbody id="eventHistoryBody">
+                    <tr>
+                        <td colspan="7">Loading analysis history...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <p class="evidence-note">
+            Event classifications are investigative starting points.
+            A failed logon or unusual event count does not independently
+            establish malicious activity.
+        </p>
+    </div>
+</section>
+
+<script>
+(() => {
+    const form = document.getElementById("eventLogForm");
+
+    if (!form || form.dataset.initialized === "true") {
+        return;
+    }
+
+    form.dataset.initialized = "true";
+
+    const evidenceSelect =
+        document.getElementById("eventEvidenceSelect");
+
+    const runButton =
+        document.getElementById("runEventAnalysisButton");
+
+    const message =
+        document.getElementById("eventAnalysisMessage");
+
+    const resultSection =
+        document.getElementById("eventResultSection");
+
+    const historyBody =
+        document.getElementById("eventHistoryBody");
+
+    const historyCount =
+        document.getElementById("eventHistoryCount");
+
+    const refreshButton =
+        document.getElementById("refreshEventHistoryButton");
+
+    function showMessage(text, type) {
+        message.textContent = text;
+        message.className = `event-message visible ${type}`;
+    }
+
+    async function api(url, options = {}) {
+        const response = await fetch(url, options);
+
+        let data;
+
+        try {
+            data = await response.json();
+        } catch {
+            throw new Error(`Invalid server response (${response.status}).`);
+        }
+
+        if (!response.ok || data.success === false) {
+            throw new Error(
+                data.error || data.message ||
+                `Request failed (${response.status}).`
+            );
+        }
+
+        return data;
+    }
+
+    function addCell(row, value) {
+        const cell = document.createElement("td");
+        cell.textContent =
+            value === null || value === undefined || value === ""
+                ? "—"
+                : String(value);
+        row.appendChild(cell);
+        return cell;
+    }
+
+    function formatDate(value) {
+        if (!value) return "—";
+
+        const date = new Date(value);
+
+        return Number.isNaN(date.getTime())
+            ? String(value)
+            : date.toLocaleString();
+    }
+
+    async function loadEvidence() {
+        evidenceSelect.disabled = true;
+
+        try {
+            const data = await api("/api/evidence");
+
+            evidenceSelect.replaceChildren();
+
+            const placeholder = document.createElement("option");
+            placeholder.value = "";
+            placeholder.textContent = "Select EVTX evidence";
+            evidenceSelect.appendChild(placeholder);
+
+            const records = (data.evidence || []).filter(record =>
+                String(record.filename || "")
+                    .toLowerCase()
+                    .endsWith(".evtx")
+            );
+
+            records.forEach(record => {
+                const option = document.createElement("option");
+
+                option.value = record.id;
+                option.textContent =
+                    `ID ${record.id} — ${record.filename} (${record.integrity_status || "NOT_CHECKED"})`;
+
+                option.dataset.integrity =
+                    record.integrity_status || "NOT_CHECKED";
+
+                evidenceSelect.appendChild(option);
+            });
+
+            if (!records.length) {
+                placeholder.textContent = "No EVTX evidence registered";
+            }
+
+        } catch (error) {
+            evidenceSelect.replaceChildren();
+
+            const option = document.createElement("option");
+            option.value = "";
+            option.textContent = "Unable to load evidence";
+
+            evidenceSelect.appendChild(option);
+
+            showMessage(error.message, "error");
+
+        } finally {
+            evidenceSelect.disabled = false;
+        }
+    }
+
+    function displayResult(analysis) {
+        resultSection.hidden = false;
+
+        document.getElementById("eventTotal").textContent =
+            analysis.total_events ?? 0;
+
+        document.getElementById("eventRecognized").textContent =
+            analysis.recognized_events ?? 0;
+
+        document.getElementById("eventFailed").textContent =
+            analysis.failed_logon_count ?? 0;
+
+        document.getElementById("eventSuccessful").textContent =
+            analysis.successful_logon_count ?? 0;
+
+        document.getElementById("eventProcesses").textContent =
+            analysis.process_creation_count ?? 0;
+
+        const countsBody =
+            document.getElementById("eventCountsBody");
+
+        countsBody.replaceChildren();
+
+        const counts = analysis.event_counts || {};
+
+        const labels = {
+            "4624": "Successful logon",
+            "4625": "Failed logon",
+            "4688": "Process creation"
+        };
+
+        const entries = Object.entries(counts)
+            .sort((a, b) => Number(a[0]) - Number(b[0]));
+
+        if (!entries.length) {
+            const row = document.createElement("tr");
+            addCell(row, "No event counts available");
+            countsBody.appendChild(row);
+        } else {
+            entries.forEach(([eventId, count]) => {
+                const row = document.createElement("tr");
+
+                addCell(row, eventId);
+                addCell(row, count);
+                addCell(row, labels[eventId] || "Other event");
+
+                countsBody.appendChild(row);
+            });
+        }
+
+        document.getElementById("eventResultNote").textContent =
+            `Analysis #${analysis.id ?? analysis.analysis_id ?? "—"} | ` +
+            `Status: ${analysis.status || "COMPLETED"} | ` +
+            `Skipped events: ${analysis.skipped_events ?? 0}`;
+
+        resultSection.scrollIntoView({
+            behavior: "smooth",
+            block: "start"
+        });
+    }
+
+    async function loadHistory() {
+        historyBody.replaceChildren();
+
+        const loading = document.createElement("tr");
+        addCell(loading, "Loading analysis history...");
+        historyBody.appendChild(loading);
+
+        refreshButton.disabled = true;
+
+        try {
+            const evidenceId = evidenceSelect.value;
+
+            const url = evidenceId
+                ? `/api/event-logs/analyses?evidence_id=${encodeURIComponent(evidenceId)}`
+                : "/api/event-logs/analyses";
+
+            const data = await api(url);
+
+            const analyses = data.analyses || [];
+
+            historyCount.textContent =
+                `${analyses.length} analysis record(s)`;
+
+            historyBody.replaceChildren();
+
+            if (!analyses.length) {
+                const row = document.createElement("tr");
+                addCell(row, "No event log analyses found.");
+                historyBody.appendChild(row);
+                return;
+            }
+
+            analyses.forEach(record => {
+                const row = document.createElement("tr");
+
+                addCell(row, record.id);
+                addCell(row, record.evidence_id);
+                addCell(row, record.total_events);
+                addCell(row, record.failed_logon_count);
+
+                const statusCell = addCell(row, "");
+                const status = document.createElement("span");
+                status.className = "event-status";
+                status.textContent = record.status || "UNKNOWN";
+                statusCell.appendChild(status);
+
+                addCell(row, formatDate(record.started_at));
+
+                const actionCell = document.createElement("td");
+                const viewButton = document.createElement("button");
+
+                viewButton.type = "button";
+                viewButton.className = "evidence-button secondary";
+                viewButton.textContent = "View";
+
+                viewButton.addEventListener("click", () => {
+                    loadDetail(record.id, viewButton);
+                });
+
+                actionCell.appendChild(viewButton);
+                row.appendChild(actionCell);
+
+                historyBody.appendChild(row);
+            });
+
+        } catch (error) {
+            historyBody.replaceChildren();
+
+            const row = document.createElement("tr");
+            addCell(row, error.message);
+            historyBody.appendChild(row);
+
+            historyCount.textContent = "Unable to load history";
+
+        } finally {
+            refreshButton.disabled = false;
+        }
+    }
+
+    async function loadDetail(analysisId, button) {
+        button.disabled = true;
+        button.textContent = "Loading...";
+
+        try {
+            const data = await api(
+                `/api/event-logs/analyses/${analysisId}`
+            );
+
+            displayResult(data.analysis);
+
+            showMessage(
+                `Loaded saved analysis #${analysisId}.`,
+                "success"
+            );
+
+        } catch (error) {
+            showMessage(error.message, "error");
+
+        } finally {
+            button.disabled = false;
+            button.textContent = "View";
+        }
+    }
+
+    form.addEventListener("submit", async event => {
+        event.preventDefault();
+
+        const evidenceId = Number(evidenceSelect.value);
+
+        if (!Number.isInteger(evidenceId) || evidenceId <= 0) {
+            showMessage("Please select EVTX evidence.", "error");
+            return;
+        }
+
+        const selected =
+            evidenceSelect.options[evidenceSelect.selectedIndex];
+
+        const integrity = selected.dataset.integrity;
+
+        if (integrity === "COMPROMISED" || integrity === "MISSING") {
+            showMessage(
+                `Analysis blocked: evidence integrity is ${integrity}.`,
+                "error"
+            );
+            return;
+        }
+
+        runButton.disabled = true;
+        runButton.textContent = "Analyzing...";
+
+        resultSection.hidden = true;
+
+        showMessage(
+            "Parsing Windows Event Logs. Please wait...",
+            "info"
+        );
+
+        try {
+            const data = await api("/api/event-logs/analyze", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    evidence_id: evidenceId,
+                    max_events: 100000
+                })
+            });
+
+            displayResult(data);
+
+            showMessage(
+                `Analysis completed. Analysis ID: ${data.analysis_id}`,
+                "success"
+            );
+
+            await loadHistory();
+
+            await loadEvidence();
+
+        } catch (error) {
+            showMessage(error.message, "error");
+
+        } finally {
+            runButton.disabled = false;
+            runButton.textContent = "Run Event Analysis";
+        }
+    });
+
+    evidenceSelect.addEventListener("change", loadHistory);
+    refreshButton.addEventListener("click", loadHistory);
+
+    loadEvidence().then(loadHistory);
+})();
+</script>

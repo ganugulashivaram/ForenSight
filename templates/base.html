@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>{% block title %}ForenSight{% endblock %}</title>
+
+    <meta name="description"
+          content="ForenSight - Digital Forensics and Incident Reconstruction Platform">
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+
+    <script src="{{ url_for('static', filename='js/app.js') }}"
+            defer></script>
+</head>
+
+<body>
+
+<header class="topbar">
+
+    <a href="{{ url_for('home') }}" class="brand">
+        <span class="brand-icon">F</span>
+        <span>ForenSight</span>
+    </a>
+
+    <button
+        class="menu-toggle"
+        id="menuToggle"
+        type="button"
+        aria-label="Toggle navigation"
+        aria-expanded="false"
+        aria-controls="topNavigation">
+        &#9776;
+    </button>
+
+    <nav class="top-navigation" id="topNavigation">
+
+        <a href="{{ url_for('home') }}">
+            Home
+        </a>
+
+        <a href="{{ url_for('home') }}#modules">
+            Modules
+        </a>
+
+        <a href="{{ url_for('home') }}#about">
+            About
+        </a>
+
+    </nav>
+
+    <a href="{{ url_for('home') }}#modules"
+       class="topbar-button">
+        Explore Platform
+    </a>
+
+</header>
+
+{% block content %}{% endblock %}
+
+<footer class="footer">
+
+    <div>
+
+        <a href="{{ url_for('home') }}"
+           class="brand footer-brand">
+
+            <span class="brand-icon">F</span>
+            <span>ForenSight</span>
+
+        </a>
+
+        <p>
+            Digital Forensics & Incident Reconstruction Platform
+        </p>
+
+    </div>
+
+    <p class="footer-copy">
+        ForenSight | Cybersecurity Project
+    </p>
+
+</footer>
+
+</body>
+</html>

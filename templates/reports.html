@@ -1,0 +1,717 @@
+
+<style>
+    .reports-section { padding-top: 30px; }
+    .report-panel {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 24px;
+        margin-bottom: 24px;
+    }
+    .report-panel h2 {
+        font-family: var(--heading-font);
+        font-size: 20px;
+        margin: 8px 0;
+    }
+    .report-description, .report-note {
+        color: var(--muted);
+        font-size: 12px;
+        line-height: 1.7;
+    }
+    .report-form-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 18px;
+        margin: 22px 0;
+    }
+    .report-field { display: flex; flex-direction: column; gap: 8px; }
+    .report-field label {
+        color: var(--muted);
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.5px;
+        text-transform: uppercase;
+    }
+    .report-field input, .report-field select {
+        width: 100%;
+        min-height: 43px;
+        padding: 10px 12px;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        background: #0c1422;
+        color: var(--text);
+        font-size: 12px;
+    }
+    .report-field input:focus, .report-field select:focus {
+        outline: 1px solid var(--primary);
+        border-color: var(--primary);
+    }
+    .report-field.full-width { grid-column: 1 / -1; }
+    .report-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        align-items: center;
+    }
+    .report-button {
+        border: 0;
+        border-radius: 6px;
+        padding: 10px 15px;
+        background: var(--primary);
+        color: white;
+        font-size: 11px;
+        font-weight: 700;
+        cursor: pointer;
+        text-decoration: none;
+        display: inline-block;
+    }
+    .report-button:hover { background: #2c70e8; }
+    .report-button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .report-button.secondary {
+        background: var(--surface-light);
+        border: 1px solid var(--border);
+    }
+    .report-button.secondary:hover { border-color: var(--primary); }
+    .report-message {
+        display: none;
+        padding: 13px 15px;
+        margin-top: 18px;
+        border-radius: 6px;
+        font-size: 12px;
+        line-height: 1.7;
+        overflow-wrap: anywhere;
+    }
+    .report-message.visible { display: block; }
+    .report-message.success {
+        color: #6ee7b7;
+        background: rgba(52, 211, 153, 0.1);
+        border: 1px solid rgba(52, 211, 153, 0.4);
+    }
+    .report-message.error {
+        color: #fca5a5;
+        background: rgba(248, 113, 113, 0.1);
+        border: 1px solid rgba(248, 113, 113, 0.4);
+    }
+    .report-message.info {
+        color: #93c5fd;
+        background: rgba(67, 136, 255, 0.1);
+        border: 1px solid rgba(67, 136, 255, 0.4);
+    }
+    .report-result {
+        display: none;
+        margin-top: 20px;
+        padding: 17px;
+        border: 1px solid rgba(52, 211, 153, 0.35);
+        border-radius: 7px;
+        background: rgba(52, 211, 153, 0.05);
+    }
+    .report-result.visible { display: block; }
+    .report-result h3 {
+        font-family: var(--heading-font);
+        font-size: 16px;
+        margin: 0 0 10px;
+    }
+    .report-result p {
+        color: var(--muted);
+        font-size: 12px;
+        margin: 7px 0;
+        overflow-wrap: anywhere;
+    }
+    .report-toolbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 14px;
+        margin-bottom: 18px;
+    }
+    .report-count { color: var(--muted); font-size: 12px; }
+    .report-table-wrapper { width: 100%; overflow-x: auto; }
+    .report-table {
+        width: 100%;
+        min-width: 900px;
+        border-collapse: collapse;
+        text-align: left;
+    }
+    .report-table th {
+        padding: 13px;
+        color: var(--muted);
+        background: #0c1422;
+        font-size: 10px;
+        letter-spacing: 0.6px;
+        text-transform: uppercase;
+        border-bottom: 1px solid var(--border);
+    }
+    .report-table td {
+        padding: 14px 13px;
+        border-bottom: 1px solid var(--border);
+        font-size: 11px;
+        vertical-align: top;
+    }
+    .report-table tr:last-child td { border-bottom: 0; }
+    .report-number { color: var(--text); font-weight: 700; overflow-wrap: anywhere; }
+    .report-hash {
+        display: block;
+        max-width: 230px;
+        color: var(--muted);
+        font-family: Consolas, monospace;
+        font-size: 10px;
+        overflow-wrap: anywhere;
+    }
+    .report-type, .report-integrity {
+        display: inline-block;
+        padding: 5px 7px;
+        border-radius: 4px;
+        font-size: 9px;
+        font-weight: 700;
+    }
+    .report-type {
+        background: rgba(67, 136, 255, 0.12);
+        color: #93c5fd;
+    }
+    .report-integrity {
+        background: rgba(148, 163, 184, 0.12);
+        color: #cbd5e1;
+    }
+    .report-integrity.verified {
+        background: rgba(52, 211, 153, 0.12);
+        color: #6ee7b7;
+    }
+    .report-integrity.compromised, .report-integrity.missing {
+        background: rgba(248, 113, 113, 0.12);
+        color: #fca5a5;
+    }
+    .report-row-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+    .report-row-actions .report-button { padding: 7px 9px; font-size: 10px; }
+    .report-empty {
+        padding: 30px 15px;
+        text-align: center;
+        color: var(--muted);
+        font-size: 12px;
+    }
+    .report-details { display: none; margin-top: 22px; }
+    .report-details.visible { display: block; }
+    .report-details-content {
+        padding: 17px;
+        border: 1px solid var(--border);
+        border-radius: 7px;
+        background: #080e18;
+        color: #cbd5e1;
+        font-family: Consolas, monospace;
+        font-size: 11px;
+        line-height: 1.7;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        max-height: 450px;
+        overflow: auto;
+    }
+    .report-note { margin-top: 18px; }
+    @media (max-width: 700px) {
+        .report-form-grid { grid-template-columns: 1fr; }
+        .report-field.full-width { grid-column: auto; }
+        .report-panel { padding: 17px; }
+    }
+</style>
+
+<section class="reports-section">
+    <div class="report-panel">
+        <span class="section-label">FORENSIC DOCUMENTATION</span>
+        <h2>Generate Investigation Report</h2>
+        <p class="report-description">
+            Generate a PDF report using stored forensic investigation data.
+            Reports can include case information, evidence metadata,
+            SHA-256 integrity information, analysis findings and
+            threat detection results.
+        </p>
+
+        <form id="reportGenerationForm">
+            <div class="report-form-grid">
+                <div class="report-field">
+                    <label for="reportType">Report Type</label>
+                    <select id="reportType" required>
+                        <option value="CASE_SUMMARY">Case Summary</option>
+                        <option value="EVIDENCE_SUMMARY">Evidence Summary</option>
+                        <option value="FULL_FORENSIC">Full Forensic Report</option>
+                    </select>
+                </div>
+
+                <div class="report-field">
+                    <label for="reportTitle">Report Title</label>
+                    <input type="text" id="reportTitle" maxlength="150"
+                        placeholder="Enter investigation report title" required>
+                </div>
+
+                <div class="report-field" id="reportCaseField">
+                    <label for="reportCase">Investigation Case</label>
+                    <select id="reportCase">
+                        <option value="">Loading cases...</option>
+                    </select>
+                </div>
+
+                <div class="report-field" id="reportEvidenceField" hidden>
+                    <label for="reportEvidence">Evidence Record</label>
+                    <select id="reportEvidence">
+                        <option value="">Loading evidence...</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="report-actions">
+                <button type="submit" class="report-button" id="generateReportButton">
+                    Generate PDF Report
+                </button>
+                <button type="button" class="report-button secondary"
+                    id="refreshReportDataButton">
+                    Refresh Cases and Evidence
+                </button>
+            </div>
+        </form>
+
+        <div id="reportMessage" class="report-message" role="status" aria-live="polite"></div>
+
+        <div id="generatedReportResult" class="report-result">
+            <h3>Report Generated Successfully</h3>
+            <p><strong>Report Number:</strong> <span id="generatedReportNumber"></span></p>
+            <p><strong>Report ID:</strong> <span id="generatedReportId"></span></p>
+            <p><strong>SHA-256:</strong> <span id="generatedReportHash"></span></p>
+            <div class="report-actions" style="margin-top: 14px;">
+                <a href="#" id="generatedReportDownload" class="report-button"
+                    target="_blank" rel="noopener">Download PDF</a>
+            </div>
+        </div>
+
+        <p class="report-note">
+            A report is generated from the records available when generation
+            starts. It does not replace original evidence or independently
+            prove that a finding represents malicious activity.
+        </p>
+    </div>
+
+    <div class="report-panel">
+        <div class="report-toolbar">
+            <div>
+                <span class="section-label">REPORT ARCHIVE</span>
+                <h2>Generated Report History</h2>
+                <span id="reportCount" class="report-count">Loading reports...</span>
+            </div>
+            <button type="button" class="report-button secondary" id="refreshReportsButton">
+                Refresh History
+            </button>
+        </div>
+
+        <div class="report-table-wrapper">
+            <table class="report-table">
+                <thead>
+                    <tr>
+                        <th>ID</th><th>Report Number</th><th>Title</th><th>Type</th>
+                        <th>Case ID</th><th>SHA-256</th><th>Generated At</th><th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="reportHistoryBody">
+                    <tr><td colspan="8" class="report-empty">Loading report history...</td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        <section id="reportDetailsSection" class="report-details">
+            <div class="report-toolbar">
+                <div>
+                    <span class="section-label">REPORT RECORD</span>
+                    <h2>Report Details</h2>
+                </div>
+                <button type="button" class="report-button secondary"
+                    id="closeReportDetailsButton">Close Details</button>
+            </div>
+            <pre id="reportDetailsContent" class="report-details-content"></pre>
+        </section>
+
+        <p class="report-note">
+            Report verification recalculates the stored PDF's SHA-256 hash
+            and compares it with the hash recorded when the report was generated.
+        </p>
+    </div>
+</section>
+
+<script>
+(function () {
+    "use strict";
+
+    const API = {
+        reports: "/api/reports",
+        cases: "/api/cases",
+        evidence: "/api/evidence"
+    };
+
+    const reportType = document.getElementById("reportType");
+    const reportTitle = document.getElementById("reportTitle");
+    const reportCase = document.getElementById("reportCase");
+    const reportEvidence = document.getElementById("reportEvidence");
+    const reportCaseField = document.getElementById("reportCaseField");
+    const reportEvidenceField = document.getElementById("reportEvidenceField");
+    const generateButton = document.getElementById("generateReportButton");
+    const reportMessage = document.getElementById("reportMessage");
+    const reportResult = document.getElementById("generatedReportResult");
+    const reportHistoryBody = document.getElementById("reportHistoryBody");
+    const reportCount = document.getElementById("reportCount");
+    const detailsSection = document.getElementById("reportDetailsSection");
+    const detailsContent = document.getElementById("reportDetailsContent");
+
+    function showMessage(message, type) {
+        reportMessage.textContent = message;
+        reportMessage.className = "report-message visible " + type;
+    }
+
+    function clearMessage() {
+        reportMessage.textContent = "";
+        reportMessage.className = "report-message";
+    }
+
+    function addCell(row, value, className) {
+        const cell = document.createElement("td");
+        cell.textContent = value === null || value === undefined || value === ""
+            ? "—" : String(value);
+        if (className) cell.className = className;
+        row.appendChild(cell);
+        return cell;
+    }
+
+    function addButton(container, label, callback, secondary) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "report-button" + (secondary ? " secondary" : "");
+        button.textContent = label;
+        button.addEventListener("click", callback);
+        container.appendChild(button);
+        return button;
+    }
+
+    async function fetchJson(url, options) {
+        const response = await fetch(url, options);
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok || data.success === false) {
+            throw new Error(data.error || "Request failed with status " + response.status);
+        }
+        return data;
+    }
+
+    function getArray(data, possibleKeys) {
+        for (const key of possibleKeys) {
+            if (Array.isArray(data[key])) return data[key];
+        }
+        return [];
+    }
+
+    async function loadCases() {
+        const data = await fetchJson(API.cases);
+        const cases = getArray(data, ["cases", "results"]);
+
+        reportCase.replaceChildren();
+
+        const defaultOption = document.createElement("option");
+        defaultOption.value = "";
+        defaultOption.textContent = "Select an investigation case";
+        reportCase.appendChild(defaultOption);
+
+        cases.forEach(function (item) {
+            const option = document.createElement("option");
+            option.value = item.id;
+            option.textContent =
+                (item.case_number || ("Case #" + item.id)) + " — " +
+                (item.title || "Untitled case");
+            reportCase.appendChild(option);
+        });
+    }
+
+    async function loadEvidence() {
+        const data = await fetchJson(API.evidence);
+        const evidence = getArray(data, ["evidence", "records", "results"]);
+
+        reportEvidence.replaceChildren();
+
+        const defaultOption = document.createElement("option");
+        defaultOption.value = "";
+        defaultOption.textContent = "Select an evidence record";
+        reportEvidence.appendChild(defaultOption);
+
+        evidence.forEach(function (item) {
+            const option = document.createElement("option");
+            option.value = item.id;
+            const filename = item.original_filename || item.filename ||
+                ("Evidence #" + item.id);
+            option.textContent = "ID " + item.id + " — " + filename;
+            reportEvidence.appendChild(option);
+        });
+    }
+
+    async function refreshReportData() {
+        try {
+            await Promise.all([loadCases(), loadEvidence()]);
+        } catch (error) {
+            showMessage("Could not load cases or evidence. Check the API endpoints: " +
+                error.message, "error");
+        }
+    }
+
+    function updateReportFields() {
+        const type = reportType.value;
+        reportCaseField.hidden = type === "EVIDENCE_SUMMARY";
+        reportEvidenceField.hidden = type !== "EVIDENCE_SUMMARY";
+        reportCase.required = type === "CASE_SUMMARY";
+        reportEvidence.required = type === "EVIDENCE_SUMMARY";
+    }
+
+    reportType.addEventListener("change", updateReportFields);
+
+    document.getElementById("reportGenerationForm").addEventListener(
+        "submit", async function (event) {
+            event.preventDefault();
+            clearMessage();
+            reportResult.classList.remove("visible");
+
+            const type = reportType.value;
+            const title = reportTitle.value.trim();
+
+            if (!title) {
+                showMessage("Enter a report title.", "error");
+                return;
+            }
+
+            const payload = { report_type: type, title: title };
+
+            if (type === "CASE_SUMMARY") {
+                if (!reportCase.value) {
+                    showMessage("Select an investigation case.", "error");
+                    return;
+                }
+                payload.case_id = Number(reportCase.value);
+            } else if (type === "EVIDENCE_SUMMARY") {
+                if (!reportEvidence.value) {
+                    showMessage("Select an evidence record.", "error");
+                    return;
+                }
+                payload.evidence_id = Number(reportEvidence.value);
+            } else {
+                if (reportCase.value) payload.case_id = Number(reportCase.value);
+                if (reportEvidence.value) payload.evidence_id = Number(reportEvidence.value);
+            }
+
+            generateButton.disabled = true;
+            generateButton.textContent = "Generating PDF...";
+
+            try {
+                const data = await fetchJson(API.reports, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(payload)
+                });
+
+                const report = data.report || data;
+
+                // Backend may return report_id instead of id.
+                const reportId = report.id ?? report.report_id;
+
+                if (reportId === null || reportId === undefined) {
+                    throw new Error("The API response did not include a report ID.");
+                }
+
+                document.getElementById("generatedReportNumber").textContent =
+                    report.report_number || "Generated";
+
+                document.getElementById("generatedReportId").textContent = reportId;
+
+                document.getElementById("generatedReportHash").textContent =
+                    report.sha256_hash || "Not provided";
+
+                document.getElementById("generatedReportDownload").href =
+                    API.reports + "/" + encodeURIComponent(reportId) + "/download";
+
+                reportResult.classList.add("visible");
+                showMessage("PDF report generated and saved successfully.", "success");
+
+                await loadReports();
+
+            } catch (error) {
+                showMessage("Report generation failed: " + error.message, "error");
+            } finally {
+                generateButton.disabled = false;
+                generateButton.textContent = "Generate PDF Report";
+            }
+        }
+    );
+
+    async function loadReports() {
+        reportHistoryBody.replaceChildren();
+
+        const loadingRow = document.createElement("tr");
+        const loadingCell = document.createElement("td");
+        loadingCell.colSpan = 8;
+        loadingCell.className = "report-empty";
+        loadingCell.textContent = "Loading report history...";
+        loadingRow.appendChild(loadingCell);
+        reportHistoryBody.appendChild(loadingRow);
+
+        try {
+            const data = await fetchJson(API.reports);
+            const reports = getArray(data, ["reports"]);
+
+            reportCount.textContent = reports.length + " report record(s)";
+            reportHistoryBody.replaceChildren();
+
+            if (reports.length === 0) {
+                const row = document.createElement("tr");
+                const cell = document.createElement("td");
+                cell.colSpan = 8;
+                cell.className = "report-empty";
+                cell.textContent = "No reports have been generated yet.";
+                row.appendChild(cell);
+                reportHistoryBody.appendChild(row);
+                return;
+            }
+
+            reports.forEach(function (report) {
+                const row = document.createElement("tr");
+
+                // History API records normally use id; accept report_id too.
+                const reportId = report.id ?? report.report_id;
+
+                addCell(row, reportId);
+                addCell(row, report.report_number, "report-number");
+                addCell(row, report.title);
+
+                const typeCell = addCell(row, report.report_type);
+                typeCell.replaceChildren();
+
+                const typeLabel = document.createElement("span");
+                typeLabel.className = "report-type";
+                typeLabel.textContent = report.report_type || "UNKNOWN";
+                typeCell.appendChild(typeLabel);
+
+                addCell(row, report.case_id);
+
+                const hashCell = document.createElement("td");
+                const hash = document.createElement("span");
+                hash.className = "report-hash";
+                hash.textContent = report.sha256_hash || "—";
+                hashCell.appendChild(hash);
+                row.appendChild(hashCell);
+
+                addCell(row, report.generated_at);
+
+                const actionCell = document.createElement("td");
+                const actions = document.createElement("div");
+                actions.className = "report-row-actions";
+
+                addButton(actions, "Download", function () {
+                    window.open(
+                        API.reports + "/" + encodeURIComponent(reportId) + "/download",
+                        "_blank",
+                        "noopener"
+                    );
+                });
+
+                addButton(actions, "Verify", function () {
+                    verifyReport(reportId, actions);
+                }, true);
+
+                addButton(actions, "Details", function () {
+                    viewReportDetails(reportId);
+                }, true);
+
+                actionCell.appendChild(actions);
+                row.appendChild(actionCell);
+                reportHistoryBody.appendChild(row);
+            });
+
+        } catch (error) {
+            reportCount.textContent = "Unable to load report history";
+            reportHistoryBody.replaceChildren();
+
+            const row = document.createElement("tr");
+            const cell = document.createElement("td");
+            cell.colSpan = 8;
+            cell.className = "report-empty";
+            cell.textContent = "Report history error: " + error.message;
+            row.appendChild(cell);
+            reportHistoryBody.appendChild(row);
+        }
+    }
+
+    async function verifyReport(reportId, container) {
+        const button = Array.from(container.querySelectorAll("button"))
+            .find(function (item) {
+                return item.textContent === "Verify";
+            });
+
+        if (button) {
+            button.disabled = true;
+            button.textContent = "Checking...";
+        }
+
+        try {
+            const data = await fetchJson(
+                API.reports + "/" + encodeURIComponent(reportId) + "/verify"
+            );
+
+            const integrity = data.integrity || "UNKNOWN";
+            const label = document.createElement("span");
+            label.className = "report-integrity " + integrity.toLowerCase();
+            label.textContent = integrity;
+            container.appendChild(label);
+
+            showMessage(
+                "Report " + (data.report_number || reportId) + ": " +
+                integrity + ". " + (data.message || ""),
+                integrity === "VERIFIED" ? "success" : "error"
+            );
+
+        } catch (error) {
+            showMessage("Report verification failed: " + error.message, "error");
+        } finally {
+            if (button) {
+                button.disabled = false;
+                button.textContent = "Verify";
+            }
+        }
+    }
+
+    async function viewReportDetails(reportId) {
+        detailsSection.classList.add("visible");
+        detailsContent.textContent = "Loading report details...";
+
+        try {
+            const data = await fetchJson(
+                API.reports + "/" + encodeURIComponent(reportId)
+            );
+
+            detailsContent.textContent = JSON.stringify(
+                data.report || data, null, 2
+            );
+
+            detailsSection.scrollIntoView({
+                behavior: "smooth",
+                block: "start"
+            });
+
+        } catch (error) {
+            detailsContent.textContent =
+                "Could not load report details: " + error.message;
+        }
+    }
+
+    document.getElementById("refreshReportsButton")
+        .addEventListener("click", loadReports);
+
+    document.getElementById("refreshReportDataButton")
+        .addEventListener("click", refreshReportData);
+
+    document.getElementById("closeReportDetailsButton")
+        .addEventListener("click", function () {
+            detailsSection.classList.remove("visible");
+        });
+
+    updateReportFields();
+    refreshReportData();
+    loadReports();
+
+})();
+</script>

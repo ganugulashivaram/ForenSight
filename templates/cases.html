@@ -1,0 +1,822 @@
+
+<style>
+.case-section { padding-top: 30px; }
+.case-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 22px;
+    margin-bottom: 22px;
+}
+.case-panel h2 {
+    font-family: var(--heading-font);
+    font-size: 19px;
+    margin: 7px 0 17px;
+}
+.case-description, .case-muted {
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.6;
+}
+.case-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+}
+.case-field {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+.case-field.full { grid-column: 1 / -1; }
+.case-field label {
+    color: var(--muted);
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .5px;
+}
+.case-field input, .case-field select, .case-field textarea {
+    width: 100%;
+    padding: 11px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: #0c1422;
+    color: var(--text);
+    font: inherit;
+    font-size: 12px;
+}
+.case-field textarea { min-height: 90px; resize: vertical; }
+.case-field input:focus, .case-field select:focus,
+.case-field textarea:focus {
+    outline: 1px solid var(--primary);
+    border-color: var(--primary);
+}
+.case-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 9px;
+    align-items: center;
+    margin-top: 17px;
+}
+.case-button {
+    border: 0;
+    border-radius: 6px;
+    padding: 10px 15px;
+    background: var(--primary);
+    color: white;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+}
+.case-button.secondary {
+    background: var(--surface-light);
+    border: 1px solid var(--border);
+}
+.case-button:disabled { opacity: .5; cursor: not-allowed; }
+.case-message {
+    display: none;
+    padding: 12px;
+    margin-top: 14px;
+    border-radius: 6px;
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+.case-message.visible { display: block; }
+.case-message.success {
+    color: #6ee7b7;
+    background: rgba(52,211,153,.1);
+    border: 1px solid rgba(52,211,153,.35);
+}
+.case-message.error {
+    color: #fca5a5;
+    background: rgba(248,113,113,.1);
+    border: 1px solid rgba(248,113,113,.35);
+}
+.case-message.info {
+    color: #93c5fd;
+    background: rgba(67,136,255,.1);
+    border: 1px solid rgba(67,136,255,.35);
+}
+.case-toolbar {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr auto;
+    gap: 10px;
+    margin: 15px 0;
+}
+.case-toolbar input, .case-toolbar select {
+    min-width: 0;
+    padding: 10px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: #0c1422;
+    color: var(--text);
+    font-size: 11px;
+}
+.case-table-wrap { width: 100%; overflow-x: auto; }
+.case-table {
+    width: 100%;
+    min-width: 850px;
+    border-collapse: collapse;
+    text-align: left;
+}
+.case-table th {
+    padding: 12px;
+    color: var(--muted);
+    background: #0c1422;
+    font-size: 10px;
+    letter-spacing: .5px;
+    text-transform: uppercase;
+    border-bottom: 1px solid var(--border);
+}
+.case-table td {
+    padding: 13px 12px;
+    border-bottom: 1px solid var(--border);
+    font-size: 11px;
+    vertical-align: top;
+    overflow-wrap: anywhere;
+}
+.case-table tr:last-child td { border-bottom: 0; }
+.case-number {
+    color: var(--primary-light);
+    font-weight: 700;
+}
+.case-tag {
+    display: inline-block;
+    padding: 5px 7px;
+    border-radius: 4px;
+    font-size: 9px;
+    font-weight: 700;
+    background: rgba(148,163,184,.12);
+    color: #cbd5e1;
+}
+.case-tag.high, .case-tag.critical {
+    background: rgba(248,113,113,.12);
+    color: #fca5a5;
+}
+.case-tag.medium, .case-tag.in_progress {
+    background: rgba(245,158,11,.12);
+    color: #fcd34d;
+}
+.case-tag.low, .case-tag.open {
+    background: rgba(52,211,153,.12);
+    color: #6ee7b7;
+}
+.case-tag.closed {
+    background: rgba(148,163,184,.15);
+    color: #cbd5e1;
+}
+.case-view-button {
+    padding: 7px 10px;
+    font-size: 10px;
+}
+.case-empty {
+    padding: 28px 12px !important;
+    text-align: center;
+    color: var(--muted);
+}
+.case-detail-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    margin: 15px 0;
+}
+.case-detail-item {
+    min-width: 0;
+    padding: 12px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: rgba(255,255,255,.02);
+}
+.case-detail-label {
+    display: block;
+    color: var(--muted);
+    font-size: 9px;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+}
+.case-detail-value {
+    display: block;
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+.case-subheading {
+    font-family: var(--heading-font);
+    font-size: 15px;
+    margin: 23px 0 12px;
+}
+.case-hash {
+    display: block;
+    max-width: 280px;
+    color: var(--muted);
+    font-family: Consolas, monospace;
+    font-size: 10px;
+    overflow-wrap: anywhere;
+}
+.case-detail-section[hidden] { display: none; }
+
+@media(max-width: 750px) {
+    .case-toolbar { grid-template-columns: 1fr 1fr; }
+    .case-detail-grid { grid-template-columns: 1fr 1fr; }
+}
+@media(max-width: 520px) {
+    .case-grid, .case-toolbar, .case-detail-grid {
+        grid-template-columns: 1fr;
+    }
+    .case-panel { padding: 16px; }
+}
+</style>
+
+<section class="case-section">
+
+    <div class="case-panel">
+        <span class="section-label">NEW INVESTIGATION</span>
+        <h2>Create Investigation Case</h2>
+        <p class="case-description">
+            Create a case to organize related forensic evidence and investigation activity.
+        </p>
+
+        <form id="createCaseForm">
+            <div class="case-grid">
+                <div class="case-field full">
+                    <label for="newCaseTitle">Case title</label>
+                    <input id="newCaseTitle" maxlength="200"
+                           required placeholder="Example: Suspicious Login Investigation">
+                </div>
+
+                <div class="case-field">
+                    <label for="newCasePriority">Priority</label>
+                    <select id="newCasePriority">
+                        <option value="LOW">Low</option>
+                        <option value="MEDIUM" selected>Medium</option>
+                        <option value="HIGH">High</option>
+                        <option value="CRITICAL">Critical</option>
+                    </select>
+                </div>
+
+                <div class="case-field">
+                    <label for="newCaseAssignee">Assigned to</label>
+                    <input id="newCaseAssignee" maxlength="100"
+                           placeholder="Optional assignee">
+                </div>
+
+                <div class="case-field full">
+                    <label for="newCaseDescription">Description</label>
+                    <textarea id="newCaseDescription" maxlength="5000"
+                              placeholder="Describe the investigation..."></textarea>
+                </div>
+            </div>
+
+            <div class="case-actions">
+                <button class="case-button" id="createCaseButton" type="submit">
+                    Create Case
+                </button>
+            </div>
+        </form>
+
+        <div id="createCaseMessage" class="case-message"
+             role="status" aria-live="polite"></div>
+    </div>
+
+    <div class="case-panel">
+        <span class="section-label">INVESTIGATION REGISTER</span>
+        <h2>Cases</h2>
+        <p class="case-description" id="caseCount">Loading cases...</p>
+
+        <div class="case-toolbar">
+            <input id="caseSearch" type="search"
+                   placeholder="Search case number or title">
+
+            <select id="caseStatusFilter">
+                <option value="">All statuses</option>
+                <option value="OPEN">Open</option>
+                <option value="IN_PROGRESS">In Progress</option>
+                <option value="ON_HOLD">On Hold</option>
+                <option value="CLOSED">Closed</option>
+            </select>
+
+            <select id="casePriorityFilter">
+                <option value="">All priorities</option>
+                <option value="LOW">Low</option>
+                <option value="MEDIUM">Medium</option>
+                <option value="HIGH">High</option>
+                <option value="CRITICAL">Critical</option>
+            </select>
+
+            <button type="button" class="case-button secondary"
+                    id="refreshCasesButton">Refresh</button>
+        </div>
+
+        <div class="case-table-wrap">
+            <table class="case-table">
+                <thead>
+                    <tr>
+                        <th>Case</th>
+                        <th>Title</th>
+                        <th>Status</th>
+                        <th>Priority</th>
+                        <th>Assignee</th>
+                        <th>Evidence</th>
+                        <th>Created</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody id="caseTableBody">
+                    <tr><td colspan="8" class="case-empty">Loading cases...</td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div id="caseListMessage" class="case-message"
+             role="status" aria-live="polite"></div>
+    </div>
+
+    <section class="case-detail-section" id="caseDetailSection" hidden>
+        <div class="case-panel">
+            <div class="case-actions" style="justify-content:space-between;margin-top:0">
+                <div>
+                    <span class="section-label">INVESTIGATION DETAILS</span>
+                    <h2 id="detailCaseTitle">Case details</h2>
+                    <p class="case-description" id="detailCaseNumber"></p>
+                </div>
+                <button type="button" class="case-button secondary"
+                        id="closeCaseDetailButton">Close Details</button>
+            </div>
+
+            <div class="case-detail-grid">
+                <div class="case-detail-item">
+                    <span class="case-detail-label">Status</span>
+                    <span class="case-detail-value" id="detailStatus">-</span>
+                </div>
+                <div class="case-detail-item">
+                    <span class="case-detail-label">Priority</span>
+                    <span class="case-detail-value" id="detailPriority">-</span>
+                </div>
+                <div class="case-detail-item">
+                    <span class="case-detail-label">Assigned to</span>
+                    <span class="case-detail-value" id="detailAssignee">-</span>
+                </div>
+                <div class="case-detail-item">
+                    <span class="case-detail-label">Created</span>
+                    <span class="case-detail-value" id="detailCreated">-</span>
+                </div>
+                <div class="case-detail-item">
+                    <span class="case-detail-label">Updated</span>
+                    <span class="case-detail-value" id="detailUpdated">-</span>
+                </div>
+                <div class="case-detail-item">
+                    <span class="case-detail-label">Closed</span>
+                    <span class="case-detail-value" id="detailClosed">-</span>
+                </div>
+            </div>
+
+            <h3 class="case-subheading">Description</h3>
+            <p class="case-description" id="detailDescription"></p>
+
+            <h3 class="case-subheading">Update Case</h3>
+            <form id="updateCaseForm">
+                <div class="case-grid">
+                    <div class="case-field">
+                        <label for="editCaseTitle">Title</label>
+                        <input id="editCaseTitle" maxlength="200" required>
+                    </div>
+                    <div class="case-field">
+                        <label for="editCaseAssignee">Assigned to</label>
+                        <input id="editCaseAssignee" maxlength="100">
+                    </div>
+                    <div class="case-field">
+                        <label for="editCaseStatus">Status</label>
+                        <select id="editCaseStatus">
+                            <option value="OPEN">Open</option>
+                            <option value="IN_PROGRESS">In Progress</option>
+                            <option value="ON_HOLD">On Hold</option>
+                            <option value="CLOSED">Closed</option>
+                        </select>
+                    </div>
+                    <div class="case-field">
+                        <label for="editCasePriority">Priority</label>
+                        <select id="editCasePriority">
+                            <option value="LOW">Low</option>
+                            <option value="MEDIUM">Medium</option>
+                            <option value="HIGH">High</option>
+                            <option value="CRITICAL">Critical</option>
+                        </select>
+                    </div>
+                    <div class="case-field full">
+                        <label for="editCaseDescription">Description</label>
+                        <textarea id="editCaseDescription" maxlength="5000"></textarea>
+                    </div>
+                </div>
+                <div class="case-actions">
+                    <button class="case-button" type="submit">Save Changes</button>
+                </div>
+            </form>
+            <div id="updateCaseMessage" class="case-message"
+                 role="status" aria-live="polite"></div>
+
+            <h3 class="case-subheading">Link Digital Evidence</h3>
+            <p class="case-description">
+                Enter an existing evidence ID from the Evidence Management module.
+                Closed cases cannot accept new evidence links.
+            </p>
+            <form id="linkEvidenceForm">
+                <div class="case-grid">
+                    <div class="case-field">
+                        <label for="linkEvidenceId">Evidence ID</label>
+                        <input id="linkEvidenceId" type="number" min="1"
+                               step="1" required placeholder="Example: 5">
+                    </div>
+                    <div class="case-field">
+                        <label for="linkEvidenceNotes">Link notes</label>
+                        <input id="linkEvidenceNotes" maxlength="2000"
+                               placeholder="Why is this evidence relevant?">
+                    </div>
+                </div>
+                <div class="case-actions">
+                    <button class="case-button" type="submit">Link Evidence</button>
+                </div>
+            </form>
+            <div id="linkEvidenceMessage" class="case-message"
+                 role="status" aria-live="polite"></div>
+
+            <h3 class="case-subheading">Linked Evidence</h3>
+            <div class="case-table-wrap">
+                <table class="case-table">
+                    <thead>
+                        <tr>
+                            <th>Evidence ID</th>
+                            <th>Filename</th>
+                            <th>SHA-256</th>
+                            <th>Linked By</th>
+                            <th>Linked At</th>
+                            <th>Notes</th>
+                        </tr>
+                    </thead>
+                    <tbody id="linkedEvidenceBody">
+                        <tr><td colspan="6" class="case-empty">Select a case.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <h3 class="case-subheading">Case Activity History</h3>
+            <div class="case-table-wrap">
+                <table class="case-table">
+                    <thead>
+                        <tr>
+                            <th>Action</th>
+                            <th>Actor</th>
+                            <th>Details</th>
+                            <th>Timestamp</th>
+                        </tr>
+                    </thead>
+                    <tbody id="caseActivityBody">
+                        <tr><td colspan="4" class="case-empty">Select a case.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <p class="case-description" style="margin-top:18px">
+                Audit actor values are caller-supplied labels. Investigator authentication
+                has not yet been implemented. These application records are not a
+                tamper-proof legal chain of custody.
+            </p>
+        </div>
+    </section>
+</section>
+
+<script>
+(() => {
+    "use strict";
+
+    const $ = (id) => document.getElementById(id);
+    let selectedCaseId = null;
+    let searchTimer = null;
+
+    function showMessage(id, message, type = "info") {
+        const element = $(id);
+        element.textContent = message;
+        element.className = `case-message visible ${type}`;
+    }
+
+    function clearMessage(id) {
+        const element = $(id);
+        element.textContent = "";
+        element.className = "case-message";
+    }
+
+    async function api(url, options = {}) {
+        const response = await fetch(url, {
+            ...options,
+            headers: {
+                ...(options.body ? {"Content-Type": "application/json"} : {}),
+                ...(options.headers || {})
+            }
+        });
+
+        const data = await response.json().catch(() => ({}));
+
+        if (!response.ok || data.success === false) {
+            throw new Error(data.error || `Request failed (${response.status})`);
+        }
+
+        return data;
+    }
+
+    function addCell(row, value, className = "") {
+        const cell = document.createElement("td");
+        cell.textContent = value === null || value === undefined || value === ""
+            ? "-"
+            : String(value);
+        if (className) cell.className = className;
+        row.appendChild(cell);
+        return cell;
+    }
+
+    function formatDate(value) {
+        if (!value) return "-";
+        const date = new Date(value);
+        return Number.isNaN(date.getTime()) ? value : date.toLocaleString();
+    }
+
+    function tag(value) {
+        const span = document.createElement("span");
+        span.className = `case-tag ${(value || "").toLowerCase()}`;
+        span.textContent = value || "UNKNOWN";
+        return span;
+    }
+
+    async function loadCases() {
+        const body = $("caseTableBody");
+        body.replaceChildren();
+
+        const params = new URLSearchParams();
+        const search = $("caseSearch").value.trim();
+        const status = $("caseStatusFilter").value;
+        const priority = $("casePriorityFilter").value;
+
+        if (search) params.set("search", search);
+        if (status) params.set("status", status);
+        if (priority) params.set("priority", priority);
+        params.set("limit", "200");
+
+        try {
+            const data = await api(`/api/cases?${params.toString()}`);
+            $("caseCount").textContent = `${data.count} case(s) found`;
+
+            if (!data.cases.length) {
+                const row = body.insertRow();
+                const cell = row.insertCell();
+                cell.colSpan = 8;
+                cell.className = "case-empty";
+                cell.textContent = "No cases match the selected filters.";
+                return;
+            }
+
+            data.cases.forEach(item => {
+                const row = body.insertRow();
+                addCell(row, item.case_number, "case-number");
+                addCell(row, item.title);
+
+                const statusCell = row.insertCell();
+                statusCell.appendChild(tag(item.status));
+
+                const priorityCell = row.insertCell();
+                priorityCell.appendChild(tag(item.priority));
+
+                addCell(row, item.assigned_to || "-");
+                addCell(row, item.evidence_count ?? 0);
+                addCell(row, formatDate(item.created_at));
+
+                const actionCell = row.insertCell();
+                const button = document.createElement("button");
+                button.type = "button";
+                button.className = "case-button case-view-button";
+                button.textContent = "View";
+                button.addEventListener("click", () => loadCaseDetails(item.id));
+                actionCell.appendChild(button);
+            });
+
+        } catch (error) {
+            $("caseCount").textContent = "Unable to load cases";
+            const row = body.insertRow();
+            const cell = row.insertCell();
+            cell.colSpan = 8;
+            cell.className = "case-empty";
+            cell.textContent = error.message;
+        }
+    }
+
+    async function loadCaseDetails(caseId) {
+        clearMessage("updateCaseMessage");
+        clearMessage("linkEvidenceMessage");
+
+        try {
+            const data = await api(`/api/cases/${caseId}`);
+            const item = data.case;
+            selectedCaseId = item.id;
+
+            $("caseDetailSection").hidden = false;
+            $("detailCaseTitle").textContent = item.title;
+            $("detailCaseNumber").textContent = item.case_number;
+            $("detailStatus").textContent = item.status;
+            $("detailPriority").textContent = item.priority;
+            $("detailAssignee").textContent = item.assigned_to || "-";
+            $("detailCreated").textContent = formatDate(item.created_at);
+            $("detailUpdated").textContent = formatDate(item.updated_at);
+            $("detailClosed").textContent = formatDate(item.closed_at);
+            $("detailDescription").textContent =
+                item.description || "No description provided.";
+
+            $("editCaseTitle").value = item.title || "";
+            $("editCaseAssignee").value = item.assigned_to || "";
+            $("editCaseStatus").value = item.status;
+            $("editCasePriority").value = item.priority;
+            $("editCaseDescription").value = item.description || "";
+
+            const evidenceBody = $("linkedEvidenceBody");
+            evidenceBody.replaceChildren();
+
+            if (!data.evidence.length) {
+                const row = evidenceBody.insertRow();
+                const cell = row.insertCell();
+                cell.colSpan = 6;
+                cell.className = "case-empty";
+                cell.textContent = "No evidence linked to this case.";
+            } else {
+                data.evidence.forEach(evidence => {
+                    const row = evidenceBody.insertRow();
+                    addCell(row, evidence.evidence_id);
+                    addCell(row, evidence.filename);
+
+                    const hashCell = row.insertCell();
+                    const hash = document.createElement("span");
+                    hash.className = "case-hash";
+                    hash.textContent = evidence.sha256_hash || "-";
+                    hashCell.appendChild(hash);
+
+                    addCell(row, evidence.linked_by);
+                    addCell(row, formatDate(evidence.linked_at));
+                    addCell(row, evidence.notes);
+                });
+            }
+
+            const activityBody = $("caseActivityBody");
+            activityBody.replaceChildren();
+
+            if (!data.activity.length) {
+                const row = activityBody.insertRow();
+                const cell = row.insertCell();
+                cell.colSpan = 4;
+                cell.className = "case-empty";
+                cell.textContent = "No activity recorded.";
+            } else {
+                data.activity.forEach(activity => {
+                    const row = activityBody.insertRow();
+                    addCell(row, activity.action);
+                    addCell(row, activity.actor);
+                    addCell(row, activity.details);
+                    addCell(row, formatDate(activity.created_at));
+                });
+            }
+
+            $("caseDetailSection").scrollIntoView({
+                behavior: "smooth",
+                block: "start"
+            });
+
+        } catch (error) {
+            showMessage("caseListMessage", error.message, "error");
+        }
+    }
+
+    $("createCaseForm").addEventListener("submit", async event => {
+        event.preventDefault();
+        clearMessage("createCaseMessage");
+
+        const button = $("createCaseButton");
+        button.disabled = true;
+
+        const payload = {
+            title: $("newCaseTitle").value.trim(),
+            description: $("newCaseDescription").value.trim(),
+            priority: $("newCasePriority").value,
+            assigned_to: $("newCaseAssignee").value.trim() || null,
+            created_by: "SYSTEM"
+        };
+
+        try {
+            const data = await api("/api/cases", {
+                method: "POST",
+                body: JSON.stringify(payload)
+            });
+
+            showMessage(
+                "createCaseMessage",
+                `Case created: ${data.case.case_number}`,
+                "success"
+            );
+
+            $("createCaseForm").reset();
+            $("newCasePriority").value = "MEDIUM";
+
+            await loadCases();
+            await loadCaseDetails(data.case.id);
+
+        } catch (error) {
+            showMessage("createCaseMessage", error.message, "error");
+        } finally {
+            button.disabled = false;
+        }
+    });
+
+    $("updateCaseForm").addEventListener("submit", async event => {
+        event.preventDefault();
+        if (!selectedCaseId) return;
+
+        const payload = {
+            title: $("editCaseTitle").value.trim(),
+            description: $("editCaseDescription").value.trim(),
+            assigned_to: $("editCaseAssignee").value.trim() || null,
+            status: $("editCaseStatus").value,
+            priority: $("editCasePriority").value,
+            actor: "SYSTEM"
+        };
+
+        try {
+            await api(`/api/cases/${selectedCaseId}`, {
+                method: "PATCH",
+                body: JSON.stringify(payload)
+            });
+
+            showMessage(
+                "updateCaseMessage",
+                "Case updated successfully.",
+                "success"
+            );
+
+            await loadCases();
+            await loadCaseDetails(selectedCaseId);
+
+        } catch (error) {
+            showMessage("updateCaseMessage", error.message, "error");
+        }
+    });
+
+    $("linkEvidenceForm").addEventListener("submit", async event => {
+        event.preventDefault();
+        if (!selectedCaseId) return;
+
+        const evidenceId = Number($("linkEvidenceId").value);
+
+        if (!Number.isSafeInteger(evidenceId) || evidenceId <= 0) {
+            showMessage(
+                "linkEvidenceMessage",
+                "Enter a valid positive evidence ID.",
+                "error"
+            );
+            return;
+        }
+
+        try {
+            await api(`/api/cases/${selectedCaseId}/evidence`, {
+                method: "POST",
+                body: JSON.stringify({
+                    evidence_id: evidenceId,
+                    notes: $("linkEvidenceNotes").value.trim(),
+                    linked_by: "SYSTEM"
+                })
+            });
+
+            showMessage(
+                "linkEvidenceMessage",
+                "Evidence linked successfully.",
+                "success"
+            );
+
+            $("linkEvidenceForm").reset();
+
+            await loadCases();
+            await loadCaseDetails(selectedCaseId);
+
+        } catch (error) {
+            showMessage("linkEvidenceMessage", error.message, "error");
+        }
+    });
+
+    $("refreshCasesButton").addEventListener("click", loadCases);
+    $("caseStatusFilter").addEventListener("change", loadCases);
+    $("casePriorityFilter").addEventListener("change", loadCases);
+
+    $("caseSearch").addEventListener("input", () => {
+        clearTimeout(searchTimer);
+        searchTimer = setTimeout(loadCases, 300);
+    });
+
+    $("closeCaseDetailButton").addEventListener("click", () => {
+        $("caseDetailSection").hidden = true;
+        selectedCaseId = null;
+    });
+
+    loadCases();
+})();
+</script>

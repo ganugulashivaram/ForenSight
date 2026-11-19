@@ -1,0 +1,961 @@
+
+<style>
+    .network-section {
+        padding-top: 30px;
+    }
+
+    .network-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 14px;
+        margin: 20px 0;
+    }
+
+    .network-stat {
+        padding: 17px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        background: var(--surface);
+        min-width: 0;
+    }
+
+    .network-stat-label {
+        color: var(--muted);
+        font-size: 10px;
+        text-transform: uppercase;
+        letter-spacing: 0.6px;
+    }
+
+    .network-stat-value {
+        display: block;
+        margin-top: 9px;
+        font-size: 25px;
+        font-weight: 700;
+        color: var(--text);
+    }
+
+    .network-form-grid {
+        display: grid;
+        grid-template-columns: 2fr 1fr;
+        gap: 18px;
+        margin-bottom: 20px;
+    }
+
+    .network-field {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .network-field label {
+        color: var(--muted);
+        font-size: 11px;
+        font-weight: 700;
+        text-transform: uppercase;
+    }
+
+    .network-field select,
+    .network-field input {
+        width: 100%;
+        min-height: 43px;
+        padding: 10px 12px;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        background: #0c1422;
+        color: var(--text);
+        font-size: 12px;
+    }
+
+    .network-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+
+    .network-message {
+        display: none;
+        padding: 13px 15px;
+        margin-top: 17px;
+        border-radius: 6px;
+        font-size: 12px;
+        line-height: 1.6;
+        overflow-wrap: anywhere;
+    }
+
+    .network-message.visible {
+        display: block;
+    }
+
+    .network-message.success {
+        color: #6ee7b7;
+        background: rgba(52, 211, 153, 0.1);
+        border: 1px solid rgba(52, 211, 153, 0.4);
+    }
+
+    .network-message.error {
+        color: #fca5a5;
+        background: rgba(248, 113, 113, 0.1);
+        border: 1px solid rgba(248, 113, 113, 0.4);
+    }
+
+    .network-message.info {
+        color: #93c5fd;
+        background: rgba(67, 136, 255, 0.1);
+        border: 1px solid rgba(67, 136, 255, 0.4);
+    }
+
+    .network-result[hidden] {
+        display: none;
+    }
+
+    .network-table {
+        width: 100%;
+        min-width: 650px;
+        border-collapse: collapse;
+        text-align: left;
+    }
+
+    .network-table th {
+        padding: 12px;
+        color: var(--muted);
+        background: #0c1422;
+        font-size: 10px;
+        text-transform: uppercase;
+        letter-spacing: 0.6px;
+        border-bottom: 1px solid var(--border);
+    }
+
+    .network-table td {
+        padding: 12px;
+        border-bottom: 1px solid var(--border);
+        font-size: 12px;
+        vertical-align: top;
+        overflow-wrap: anywhere;
+    }
+
+    .network-table tr:last-child td {
+        border-bottom: 0;
+    }
+
+    .network-code {
+        font-family: Consolas, monospace;
+        font-size: 11px;
+        overflow-wrap: anywhere;
+    }
+
+    .network-status {
+        display: inline-block;
+        padding: 5px 8px;
+        border-radius: 4px;
+        background: rgba(148, 163, 184, 0.12);
+        color: #cbd5e1;
+        font-size: 10px;
+        font-weight: 700;
+    }
+
+    .network-status.completed {
+        background: rgba(52, 211, 153, 0.12);
+        color: #6ee7b7;
+    }
+
+    .network-status.failed,
+    .network-status.compromised {
+        background: rgba(248, 113, 113, 0.12);
+        color: #fca5a5;
+    }
+
+    .network-severity {
+        display: inline-block;
+        padding: 5px 8px;
+        border-radius: 4px;
+        font-size: 10px;
+        font-weight: 700;
+        background: rgba(245, 158, 11, 0.12);
+        color: #fcd34d;
+    }
+
+    .network-severity.high {
+        background: rgba(248, 113, 113, 0.12);
+        color: #fca5a5;
+    }
+
+    .network-severity.low {
+        background: rgba(52, 211, 153, 0.12);
+        color: #6ee7b7;
+    }
+
+    .network-subheading {
+        font-family: var(--heading-font);
+        font-size: 16px;
+        margin: 8px 0 15px;
+    }
+
+    .network-block {
+        margin-top: 25px;
+    }
+
+    .network-warning {
+        margin-top: 17px;
+        padding: 13px 15px;
+        border: 1px solid rgba(245, 158, 11, 0.35);
+        border-radius: 6px;
+        background: rgba(245, 158, 11, 0.07);
+        color: #fcd34d;
+        font-size: 11px;
+        line-height: 1.7;
+    }
+
+    .network-history-view {
+        padding: 7px 10px;
+        font-size: 10px;
+    }
+
+    @media (max-width: 850px) {
+        .network-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+
+    @media (max-width: 600px) {
+        .network-form-grid,
+        .network-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .evidence-panel {
+            padding: 17px;
+        }
+    }
+</style>
+
+<section class="network-section">
+
+    <div class="evidence-panel">
+
+        <span class="section-label">NETWORK EVIDENCE</span>
+        <h2>Analyze Network Capture</h2>
+
+        <p class="evidence-description">
+            Select a registered PCAP or PCAPNG file.
+            ForenSight verifies its SHA-256 integrity before analyzing packets.
+        </p>
+
+        <form id="networkAnalysisForm">
+
+            <div class="network-form-grid">
+
+                <div class="network-field">
+                    <label for="networkEvidenceSelect">
+                        Registered Network Evidence
+                    </label>
+
+                    <select id="networkEvidenceSelect" required>
+                        <option value="">Loading network evidence...</option>
+                    </select>
+                </div>
+
+                <div class="network-field">
+                    <label for="networkMaxPackets">
+                        Maximum Packets
+                    </label>
+
+                    <input
+                        type="number"
+                        id="networkMaxPackets"
+                        min="1"
+                        max="1000000"
+                        value="200000"
+                        required
+                    >
+                </div>
+
+            </div>
+
+            <div class="network-actions">
+
+                <button
+                    type="submit"
+                    class="evidence-button"
+                    id="runNetworkAnalysisButton">
+                    Run Network Analysis
+                </button>
+
+                <button
+                    type="button"
+                    class="evidence-button secondary"
+                    id="refreshNetworkButton">
+                    ↻ Refresh Evidence
+                </button>
+
+            </div>
+
+        </form>
+
+        <div
+            id="networkMessage"
+            class="network-message"
+            role="status"
+            aria-live="polite">
+        </div>
+
+        <div class="network-warning">
+            <strong>Forensic note:</strong>
+            A suspicious port or network pattern is an investigation lead,
+            not proof of malicious activity. Interpret findings in context.
+            This module analyzes existing capture files; it does not perform
+            live network packet capture.
+        </div>
+
+    </div>
+
+    <section class="network-result" id="networkResultSection" hidden>
+
+        <div class="evidence-panel">
+
+            <div class="evidence-toolbar">
+
+                <div>
+                    <span class="section-label">ANALYSIS OVERVIEW</span>
+                    <h2>Network Analysis Results</h2>
+                    <span class="evidence-count" id="networkResultSubtitle">
+                        Analysis details
+                    </span>
+                </div>
+
+                <span id="networkResultStatus" class="network-status">
+                    PENDING
+                </span>
+
+            </div>
+
+            <div class="network-grid">
+
+                <div class="network-stat">
+                    <span class="network-stat-label">Total Packets</span>
+                    <strong class="network-stat-value" id="networkTotalPackets">0</strong>
+                </div>
+
+                <div class="network-stat">
+                    <span class="network-stat-label">IPv4 Packets</span>
+                    <strong class="network-stat-value" id="networkIPv4Packets">0</strong>
+                </div>
+
+                <div class="network-stat">
+                    <span class="network-stat-label">TCP Packets</span>
+                    <strong class="network-stat-value" id="networkTCPPackets">0</strong>
+                </div>
+
+                <div class="network-stat">
+                    <span class="network-stat-label">UDP Packets</span>
+                    <strong class="network-stat-value" id="networkUDPPackets">0</strong>
+                </div>
+
+                <div class="network-stat">
+                    <span class="network-stat-label">IPv6 Packets</span>
+                    <strong class="network-stat-value" id="networkIPv6Packets">0</strong>
+                </div>
+
+                <div class="network-stat">
+                    <span class="network-stat-label">DNS Packets</span>
+                    <strong class="network-stat-value" id="networkDNSPackets">0</strong>
+                </div>
+
+                <div class="network-stat">
+                    <span class="network-stat-label">Unique Sources</span>
+                    <strong class="network-stat-value" id="networkSourceCount">0</strong>
+                </div>
+
+                <div class="network-stat">
+                    <span class="network-stat-label">Unique Destinations</span>
+                    <strong class="network-stat-value" id="networkDestinationCount">0</strong>
+                </div>
+
+            </div>
+
+            <div class="network-block">
+
+                <span class="section-label">PROTOCOL DISTRIBUTION</span>
+                <h3 class="network-subheading">Protocol Counts</h3>
+
+                <div class="evidence-table-wrapper">
+                    <table class="network-table">
+                        <thead>
+                            <tr>
+                                <th>Protocol</th>
+                                <th>Packet Count</th>
+                            </tr>
+                        </thead>
+                        <tbody id="networkProtocolBody"></tbody>
+                    </table>
+                </div>
+
+            </div>
+
+            <div class="network-block">
+
+                <span class="section-label">TRAFFIC ANALYSIS</span>
+                <h3 class="network-subheading">Source IP Addresses</h3>
+
+                <div class="evidence-table-wrapper">
+                    <table class="network-table">
+                        <thead>
+                            <tr>
+                                <th>Source IP</th>
+                                <th>Packet Count</th>
+                            </tr>
+                        </thead>
+                        <tbody id="networkSourceBody"></tbody>
+                    </table>
+                </div>
+
+            </div>
+
+            <div class="network-block">
+
+                <h3 class="network-subheading">Destination IP Addresses</h3>
+
+                <div class="evidence-table-wrapper">
+                    <table class="network-table">
+                        <thead>
+                            <tr>
+                                <th>Destination IP</th>
+                                <th>Packet Count</th>
+                            </tr>
+                        </thead>
+                        <tbody id="networkDestinationBody"></tbody>
+                    </table>
+                </div>
+
+            </div>
+
+            <div class="network-block">
+
+                <span class="section-label">APPLICATION LAYER</span>
+                <h3 class="network-subheading">DNS Queries</h3>
+
+                <div class="evidence-table-wrapper">
+                    <table class="network-table">
+                        <thead>
+                            <tr>
+                                <th>DNS Query</th>
+                                <th>Count</th>
+                            </tr>
+                        </thead>
+                        <tbody id="networkDNSBody"></tbody>
+                    </table>
+                </div>
+
+            </div>
+
+            <div class="network-block">
+
+                <span class="section-label">CONNECTION DETAILS</span>
+                <h3 class="network-subheading">Observed Connections</h3>
+
+                <div class="evidence-table-wrapper">
+                    <table class="network-table">
+                        <thead>
+                            <tr>
+                                <th>Source</th>
+                                <th>Destination</th>
+                                <th>Protocol</th>
+                                <th>Packets</th>
+                            </tr>
+                        </thead>
+                        <tbody id="networkConnectionsBody"></tbody>
+                    </table>
+                </div>
+
+            </div>
+
+            <div class="network-block">
+
+                <span class="section-label">THREAT INDICATORS</span>
+                <h3 class="network-subheading">Investigation Findings</h3>
+
+                <div class="evidence-table-wrapper">
+                    <table class="network-table">
+                        <thead>
+                            <tr>
+                                <th>Finding</th>
+                                <th>Severity</th>
+                                <th>Source IP</th>
+                                <th>Destination IP</th>
+                                <th>Port</th>
+                                <th>Description</th>
+                            </tr>
+                        </thead>
+                        <tbody id="networkFindingsBody"></tbody>
+                    </table>
+                </div>
+
+            </div>
+
+            <p class="evidence-note" id="networkTruncatedNote"></p>
+
+        </div>
+
+    </section>
+
+    <div class="evidence-panel">
+
+        <div class="evidence-toolbar">
+
+            <div>
+                <span class="section-label">ANALYSIS RECORDS</span>
+                <h2>Network Analysis History</h2>
+                <span class="evidence-count" id="networkHistoryCount">
+                    Loading analysis history...
+                </span>
+            </div>
+
+            <button
+                type="button"
+                class="evidence-button secondary"
+                id="refreshNetworkHistoryButton">
+                ↻ Refresh History
+            </button>
+
+        </div>
+
+        <div class="evidence-table-wrapper">
+
+            <table class="network-table">
+
+                <thead>
+                    <tr>
+                        <th>Analysis ID</th>
+                        <th>Evidence ID</th>
+                        <th>Filename</th>
+                        <th>Status</th>
+                        <th>Packets</th>
+                        <th>Started At</th>
+                        <th>Completed At</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+
+                <tbody id="networkHistoryBody">
+                    <tr>
+                        <td colspan="8" class="empty-evidence">
+                            Loading analysis history...
+                        </td>
+                    </tr>
+                </tbody>
+
+            </table>
+
+        </div>
+
+        <p class="evidence-note">
+            Network analysis history is stored in SQLite.
+            Select View to retrieve a previously saved analysis.
+        </p>
+
+    </div>
+
+</section>
+
+<script>
+(function () {
+    "use strict";
+
+    const evidenceSelect = document.getElementById("networkEvidenceSelect");
+    const analysisForm = document.getElementById("networkAnalysisForm");
+    const runButton = document.getElementById("runNetworkAnalysisButton");
+    const messageBox = document.getElementById("networkMessage");
+    const resultSection = document.getElementById("networkResultSection");
+
+    if (!evidenceSelect || !analysisForm) {
+        return;
+    }
+
+    function escapeHTML(value) {
+        return String(value ?? "").replace(/[&<>"']/g, function (char) {
+            return {
+                "&": "&amp;",
+                "<": "&lt;",
+                ">": "&gt;",
+                '"': "&quot;",
+                "'": "&#39;"
+            }[char];
+        });
+    }
+
+    function showMessage(message, type) {
+        messageBox.textContent = message;
+        messageBox.className = "network-message visible " + type;
+    }
+
+    function hideMessage() {
+        messageBox.textContent = "";
+        messageBox.className = "network-message";
+    }
+
+    async function fetchJSON(url, options = {}) {
+        const response = await fetch(url, options);
+        const data = await response.json().catch(() => ({}));
+
+        if (!response.ok) {
+            throw new Error(data.error || data.message || `HTTP ${response.status}`);
+        }
+
+        return data;
+    }
+
+    function formatDate(value) {
+        if (!value) return "—";
+
+        const date = new Date(value);
+
+        if (Number.isNaN(date.getTime())) {
+            return value;
+        }
+
+        return date.toLocaleString();
+    }
+
+    function setTableMessage(id, message, columns) {
+        document.getElementById(id).innerHTML =
+            `<tr><td colspan="${columns}" class="empty-evidence">${escapeHTML(message)}</td></tr>`;
+    }
+
+    function renderKeyValueTable(id, data, keyLabel, valueLabel) {
+        const body = document.getElementById(id);
+        const entries = Object.entries(data || {});
+
+        if (!entries.length) {
+            setTableMessage(id, "No records available.", 2);
+            return;
+        }
+
+        body.innerHTML = entries.map(([key, value]) => `
+            <tr>
+                <td class="network-code">${escapeHTML(key)}</td>
+                <td>${escapeHTML(value)}</td>
+            </tr>
+        `).join("");
+    }
+
+    async function loadEvidence() {
+        evidenceSelect.innerHTML = '<option value="">Loading evidence...</option>';
+
+        try {
+            const data = await fetchJSON("/api/evidence");
+
+            const captures = (data.evidence || []).filter(item => {
+                const filename = (item.filename || "").toLowerCase();
+                const supported =
+                    filename.endsWith(".pcap") ||
+                    filename.endsWith(".pcapng");
+
+                return supported &&
+                    item.integrity_status === "VERIFIED" &&
+                    item.status === "PRESERVED";
+            });
+
+            evidenceSelect.innerHTML = "";
+
+            if (!captures.length) {
+                evidenceSelect.innerHTML =
+                    '<option value="">No verified PCAP evidence available</option>';
+                return;
+            }
+
+            captures.forEach(item => {
+                const option = document.createElement("option");
+                option.value = item.id;
+                option.textContent =
+                    `#${item.id} — ${item.filename} (${item.integrity_status})`;
+                evidenceSelect.appendChild(option);
+            });
+
+        } catch (error) {
+            evidenceSelect.innerHTML =
+                '<option value="">Could not load evidence</option>';
+            showMessage("Evidence loading failed: " + error.message, "error");
+        }
+    }
+
+    function renderAnalysis(data) {
+        resultSection.hidden = false;
+
+        document.getElementById("networkResultSubtitle").textContent =
+            `Analysis #${data.analysis_id} | Evidence #${data.evidence_id} | ${data.filename || "Unknown file"}`;
+
+        const status = document.getElementById("networkResultStatus");
+        status.textContent = data.status || "UNKNOWN";
+        status.className = "network-status " +
+            String(data.status || "").toLowerCase();
+
+        document.getElementById("networkTotalPackets").textContent =
+            data.total_packets ?? 0;
+
+        document.getElementById("networkIPv4Packets").textContent =
+            data.ipv4_packets ?? 0;
+
+        document.getElementById("networkIPv6Packets").textContent =
+            data.ipv6_packets ?? 0;
+
+        document.getElementById("networkTCPPackets").textContent =
+            data.tcp_packets ?? 0;
+
+        document.getElementById("networkUDPPackets").textContent =
+            data.udp_packets ?? 0;
+
+        document.getElementById("networkDNSPackets").textContent =
+            data.dns_packets ?? 0;
+
+        document.getElementById("networkSourceCount").textContent =
+            Object.keys(data.source_ips || {}).length;
+
+        document.getElementById("networkDestinationCount").textContent =
+            Object.keys(data.destination_ips || {}).length;
+
+        renderKeyValueTable(
+            "networkProtocolBody",
+            data.protocol_counts,
+            "Protocol",
+            "Packets"
+        );
+
+        renderKeyValueTable(
+            "networkSourceBody",
+            data.source_ips,
+            "Source",
+            "Packets"
+        );
+
+        renderKeyValueTable(
+            "networkDestinationBody",
+            data.destination_ips,
+            "Destination",
+            "Packets"
+        );
+
+        renderKeyValueTable(
+            "networkDNSBody",
+            data.dns_queries,
+            "DNS",
+            "Count"
+        );
+
+        const connectionsBody =
+            document.getElementById("networkConnectionsBody");
+
+        const connections = data.connections || [];
+
+        if (!connections.length) {
+            setTableMessage("networkConnectionsBody", "No connections found.", 4);
+        } else {
+            connectionsBody.innerHTML = connections.map(item => `
+                <tr>
+                    <td class="network-code">
+                        ${escapeHTML(item.source_ip)}:${escapeHTML(item.source_port)}
+                    </td>
+                    <td class="network-code">
+                        ${escapeHTML(item.destination_ip)}:${escapeHTML(item.destination_port)}
+                    </td>
+                    <td>${escapeHTML(item.protocol)}</td>
+                    <td>${escapeHTML(item.packet_count)}</td>
+                </tr>
+            `).join("");
+        }
+
+        const findingsBody =
+            document.getElementById("networkFindingsBody");
+
+        const findings = data.findings || [];
+
+        if (!findings.length) {
+            setTableMessage("networkFindingsBody", "No findings reported.", 6);
+        } else {
+            findingsBody.innerHTML = findings.map(item => {
+                const severity = String(item.severity || "UNKNOWN").toLowerCase();
+
+                return `
+                    <tr>
+                        <td class="network-code">${escapeHTML(item.type)}</td>
+                        <td>
+                            <span class="network-severity ${escapeHTML(severity)}">
+                                ${escapeHTML(item.severity)}
+                            </span>
+                        </td>
+                        <td class="network-code">${escapeHTML(item.source_ip || "—")}</td>
+                        <td class="network-code">${escapeHTML(item.destination_ip || "—")}</td>
+                        <td>${escapeHTML(item.port ?? "—")}</td>
+                        <td>${escapeHTML(item.description || "—")}</td>
+                    </tr>
+                `;
+            }).join("");
+        }
+
+        document.getElementById("networkTruncatedNote").textContent =
+            data.truncated
+                ? "Warning: Packet processing was truncated at the configured packet limit. Results represent only the processed portion."
+                : "All packets within the configured analysis limit were processed.";
+    }
+
+    async function loadHistory() {
+        const body = document.getElementById("networkHistoryBody");
+        const count = document.getElementById("networkHistoryCount");
+
+        body.innerHTML =
+            '<tr><td colspan="8" class="empty-evidence">Loading history...</td></tr>';
+
+        try {
+            const data = await fetchJSON("/api/network/analyses");
+            const analyses = data.analyses || [];
+
+            count.textContent = `${analyses.length} analysis record(s)`;
+
+            if (!analyses.length) {
+                setTableMessage("networkHistoryBody", "No network analyses found.", 8);
+                return;
+            }
+
+            body.innerHTML = analyses.map(item => `
+                <tr>
+                    <td>#${escapeHTML(item.id)}</td>
+                    <td>${escapeHTML(item.evidence_id)}</td>
+                    <td>${escapeHTML(item.filename || "—")}</td>
+                    <td>
+                        <span class="network-status ${escapeHTML(String(item.status || "").toLowerCase())}">
+                            ${escapeHTML(item.status)}
+                        </span>
+                    </td>
+                    <td>${escapeHTML(item.total_packets ?? 0)}</td>
+                    <td>${escapeHTML(formatDate(item.started_at))}</td>
+                    <td>${escapeHTML(formatDate(item.completed_at))}</td>
+                    <td>
+                        <button
+                            type="button"
+                            class="evidence-button network-history-view"
+                            data-analysis-id="${escapeHTML(item.id)}">
+                            View
+                        </button>
+                    </td>
+                </tr>
+            `).join("");
+
+        } catch (error) {
+            count.textContent = "Could not load history";
+            setTableMessage(
+                "networkHistoryBody",
+                error.message,
+                8
+            );
+        }
+    }
+
+    async function viewAnalysis(analysisId) {
+        hideMessage();
+
+        try {
+            const response = await fetchJSON(
+                `/api/network/analyses/${encodeURIComponent(analysisId)}`
+            );
+
+            if (!response.analysis) {
+                throw new Error("Analysis details were not returned.");
+            }
+
+            renderAnalysis(response.analysis);
+
+            resultSection.scrollIntoView({
+                behavior: "smooth",
+                block: "start"
+            });
+
+        } catch (error) {
+            showMessage(
+                "Could not retrieve analysis: " + error.message,
+                "error"
+            );
+        }
+    }
+
+    analysisForm.addEventListener("submit", async function (event) {
+        event.preventDefault();
+        hideMessage();
+
+        const evidenceId = Number(evidenceSelect.value);
+        const maxPackets = Number(
+            document.getElementById("networkMaxPackets").value
+        );
+
+        if (!Number.isInteger(evidenceId) || evidenceId <= 0) {
+            showMessage("Select valid network evidence first.", "error");
+            return;
+        }
+
+        if (!Number.isInteger(maxPackets) ||
+            maxPackets < 1 ||
+            maxPackets > 1000000) {
+            showMessage(
+                "Maximum packets must be between 1 and 1,000,000.",
+                "error"
+            );
+            return;
+        }
+
+        runButton.disabled = true;
+        runButton.textContent = "Analyzing...";
+
+        showMessage(
+            "Verifying evidence integrity and analyzing network packets...",
+            "info"
+        );
+
+        try {
+            const result = await fetchJSON("/api/network/analyze", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    evidence_id: evidenceId,
+                    max_packets: maxPackets
+                })
+            });
+
+            renderAnalysis(result);
+
+            showMessage(
+                `Network analysis #${result.analysis_id} completed successfully.`,
+                "success"
+            );
+
+            await loadHistory();
+
+        } catch (error) {
+            showMessage(
+                "Network analysis failed: " + error.message,
+                "error"
+            );
+        } finally {
+            runButton.disabled = false;
+            runButton.textContent = "Run Network Analysis";
+        }
+    });
+
+    document.getElementById("refreshNetworkButton")
+        .addEventListener("click", loadEvidence);
+
+    document.getElementById("refreshNetworkHistoryButton")
+        .addEventListener("click", loadHistory);
+
+    document.getElementById("networkHistoryBody")
+        .addEventListener("click", function (event) {
+            const button = event.target.closest("[data-analysis-id]");
+
+            if (!button) return;
+
+            viewAnalysis(button.dataset.analysisId);
+        });
+
+    loadEvidence();
+    loadHistory();
+
+})();
+</script>

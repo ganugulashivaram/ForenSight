@@ -1,0 +1,47 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyd
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+
+# Virtual environments
+venv/
+.venv/
+env/
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Database files and backups
+instance/
+*.sqlite
+*.sqlite3
+database.py.backup
+
+# Digital forensic evidence
+evidence_storage/
+*.vmem
+*.evtx
+*.pcap
+
+# Generated reports
+generated_reports/
+
+# Generated PDF files (not project documentation)
+reports_generated/
+
+# Logs
+*.log
+
+# IDE and operating system
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Local backup files
+*.bak

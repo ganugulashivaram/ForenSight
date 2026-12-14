@@ -1,0 +1,192 @@
+
+{% extends "base.html" %}
+
+{% block title %}Account Management | ForenSight{% endblock %}
+
+{% block content %}
+
+<main class="admin-container">
+
+    <section class="admin-heading">
+        <div>
+            <p class="admin-eyebrow">ADMINISTRATION</p>
+            <h1>Account Management</h1>
+            <p>Review and manage ForenSight registration requests.</p>
+        </div>
+    </section>
+
+    {% with messages = get_flashed_messages() %}
+        {% if messages %}
+            {% for message in messages %}
+                <div class="admin-message" role="status">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <section class="admin-stats">
+
+        <div class="admin-stat-card">
+            <span>Pending Requests</span>
+            <strong>{{ pending_requests|length }}</strong>
+        </div>
+
+        <div class="admin-stat-card">
+            <span>Active Accounts</span>
+            <strong>{{ approved_count }}</strong>
+        </div>
+
+    </section>
+
+    <section class="admin-section">
+
+        <h2>Pending Registration Requests</h2>
+
+        {% if pending_requests %}
+
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Username</th>
+                            <th>Email</th>
+                            <th>Requested At</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for account in pending_requests %}
+                            <tr>
+                                <td>{{ account.username }}</td>
+                                <td>{{ account.email }}</td>
+                                <td>{{ account.requested_at }}</td>
+                                <td>
+                                    <div class="admin-actions">
+
+                                        <form
+                                            method="POST"
+                                            action="{{ url_for(
+                                                'auth.review_account_request',
+                                                request_id=account.id
+                                            ) }}"
+                                        >
+                                            <input
+                                                type="hidden"
+                                                name="csrf_token"
+                                                value="{{ csrf_token() }}"
+                                            >
+
+                                            <input
+                                                type="hidden"
+                                                name="action"
+                                                value="APPROVE"
+                                            >
+
+                                            <button
+                                                type="submit"
+                                                class="approve-button"
+                                                onclick="return confirm(
+                                                    'Approve this account?'
+                                                )"
+                                            >
+                                                Approve
+                                            </button>
+                                        </form>
+
+                                        <form
+                                            method="POST"
+                                            action="{{ url_for(
+                                                'auth.review_account_request',
+                                                request_id=account.id
+                                            ) }}"
+                                        >
+                                            <input
+                                                type="hidden"
+                                                name="csrf_token"
+                                                value="{{ csrf_token() }}"
+                                            >
+
+                                            <input
+                                                type="hidden"
+                                                name="action"
+                                                value="REJECT"
+                                            >
+
+                                            <button
+                                                type="submit"
+                                                class="reject-button"
+                                                onclick="return confirm(
+                                                    'Reject this registration?'
+                                                )"
+                                            >
+                                                Reject
+                                            </button>
+                                        </form>
+
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+        {% else %}
+
+            <p class="admin-empty">
+                No pending registration requests.
+            </p>
+
+        {% endif %}
+
+    </section>
+
+    <section class="admin-section">
+
+        <h2>Recently Reviewed Requests</h2>
+
+        {% if reviewed_requests %}
+
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Username</th>
+                            <th>Email</th>
+                            <th>Status</th>
+                            <th>Reviewed At</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for account in reviewed_requests %}
+                            <tr>
+                                <td>{{ account.username }}</td>
+                                <td>{{ account.email }}</td>
+                                <td>
+                                    <span class="request-status {{ account.status|lower }}">
+                                        {{ account.status }}
+                                    </span>
+                                </td>
+                                <td>{{ account.reviewed_at }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+        {% else %}
+
+            <p class="admin-empty">
+                No reviewed requests yet.
+            </p>
+
+        {% endif %}
+
+    </section>
+
+</main>
+
+{% endblock %}

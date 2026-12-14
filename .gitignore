@@ -1,3 +1,4 @@
+
 # Python
 __pycache__/
 *.py[cod]
@@ -5,21 +6,27 @@ __pycache__/
 *.egg-info/
 .pytest_cache/
 .mypy_cache/
+.coverage
+htmlcov/
 
 # Virtual environments
 venv/
 .venv/
 env/
 
-# Secrets
+# Environment variables and secrets
 .env
 .env.*
 !.env.example
 
-# Database files and backups
+# Databases and backups
 instance/
 *.sqlite
 *.sqlite3
+*.db
+*.db-journal
+*.backup
+*.bak
 database.py.backup
 
 # Digital forensic evidence
@@ -27,11 +34,12 @@ evidence_storage/
 *.vmem
 *.evtx
 *.pcap
+*.raw
+*.dmp
+*.mem
 
 # Generated reports
 generated_reports/
-
-# Generated PDF files (not project documentation)
 reports_generated/
 
 # Logs
@@ -43,5 +51,14 @@ reports_generated/
 .DS_Store
 Thumbs.db
 
-# Local backup files
-*.bak
+# Local recovery and temporary files
+*_pre_auth.py
+*_pre_csrf*
+auth_corrupted_backup.html
+auth_bytecode.txt
+auth_recovery.pyc
+test_evidence.txt
+
+# Temporary files
+*.tmp
+*.temp

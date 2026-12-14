@@ -1,4 +1,5 @@
 
+import os
 from flask import Flask, render_template, abort, request, jsonify
 import json
 
@@ -19,15 +20,63 @@ from timeline_analysis.routes import timeline_bp
 from threat_detection.engine import run_detection
 from case_management.routes import cases_bp
 from forensic_reports.routes import reports_bp
+from flask import redirect, url_for
+from flask_login import current_user
+from flask_wtf.csrf import CSRFProtect
+
+from auth import initialize_auth
 
 
 app = Flask(__name__)
 
-# Maximum upload size: 2 GB
+secret_key = os.environ.get("FORENSIGHT_SECRET_KEY")
+
+if not secret_key or len(secret_key) < 32:
+    raise RuntimeError("FORENSIGHT_SECRET_KEY is missing or invalid.")
+
+app.config.update(
+    SECRET_KEY=secret_key,
+    SESSION_COOKIE_HTTPONLY=True,
+    SESSION_COOKIE_SAMESITE="Lax",
+    SESSION_COOKIE_SECURE=(
+        os.environ.get("FORENSIGHT_HTTPS", "").lower() == "true"
+    ),
+    REMEMBER_COOKIE_HTTPONLY=True,
+    REMEMBER_COOKIE_SAMESITE="Lax",
+    WTF_CSRF_TIME_LIMIT=3600,
+    MAX_CONTENT_LENGTH=2 * 1024 * 1024 * 1024,
+)
+
+csrf = CSRFProtect(app)
+
+initialize_auth(app)
+
 app.register_blueprint(cases_bp)
 app.register_blueprint(timeline_bp)
 app.register_blueprint(reports_bp)
-app.config["MAX_CONTENT_LENGTH"] = 2 * 1024 * 1024 * 1024
+
+
+@app.before_request
+def require_authentication():
+
+    if request.endpoint in (
+    "static",
+    "auth.login",
+    "auth.register",
+):
+        return None
+
+    if not current_user.is_authenticated:
+
+        if request.path.startswith("/api/"):
+            return jsonify({
+                "success": False,
+                "error": "Authentication required."
+            }), 401
+
+        return redirect(url_for("auth.login"))
+
+    return None
 
 
 MODULES = {

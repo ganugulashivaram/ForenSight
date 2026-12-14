@@ -1,0 +1,127 @@
+
+{% extends "base.html" %}
+
+{% block title %}ForenSight Login{% endblock %}
+
+{% block content %}
+
+<section class="auth-container">
+
+    <div class="auth-card">
+
+        <h1>ForenSight Login</h1>
+
+        <p class="auth-description">
+            Sign in to access the digital forensics platform.
+        </p>
+
+        {% if error %}
+            <div class="auth-error" role="alert">
+                {{ error }}
+            </div>
+        {% endif %}
+
+        <form method="POST" action="{{ url_for('auth.login') }}">
+
+            <input
+                type="hidden"
+                name="csrf_token"
+                value="{{ csrf_token() }}"
+            >
+
+            <div class="form-group">
+                <label for="username">Username</label>
+
+                <input
+                    type="text"
+                    id="username"
+                    name="username"
+                    maxlength="32"
+                    autocomplete="username"
+                    placeholder="Enter your username"
+                    required
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="password">Password</label>
+
+                <div class="password-wrapper">
+
+                    <input
+                        type="password"
+                        id="password"
+                        name="password"
+                        maxlength="128"
+                        autocomplete="current-password"
+                        placeholder="Enter your password"
+                        required
+                    >
+
+                    <button
+                        type="button"
+                        class="password-toggle"
+                        id="passwordToggle"
+                        aria-label="Show password"
+                        aria-pressed="false"
+                    >
+                        <svg viewBox="0 0 24 24"
+                             aria-hidden="true"
+                             class="eye-icon">
+                            <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/>
+                            <circle cx="12" cy="12" r="3"/>
+                        </svg>
+                    </button>
+
+                </div>
+            </div>
+
+            <button type="submit" class="auth-submit">
+                Sign In
+            </button>
+
+        </form>
+
+        <div class="auth-links">
+            <p>
+                Don't have an account?
+                <a href="{{ url_for('auth.register') }}">
+                    Create Account
+                </a>
+            </p>
+        </div>
+
+    </div>
+
+</section>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    const passwordInput = document.getElementById("password");
+    const toggleButton = document.getElementById("passwordToggle");
+
+    if (!passwordInput || !toggleButton) {
+        return;
+    }
+
+    toggleButton.addEventListener("click", function () {
+
+        const showingPassword = passwordInput.type === "text";
+
+        passwordInput.type = showingPassword ? "password" : "text";
+
+        toggleButton.setAttribute(
+            "aria-label",
+            showingPassword ? "Show password" : "Hide password"
+        );
+
+        toggleButton.setAttribute(
+            "aria-pressed",
+            String(!showingPassword)
+        );
+    });
+});
+</script>
+
+{% endblock %}

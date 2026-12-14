@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 
@@ -9,6 +10,8 @@
 
     <meta name="description"
           content="ForenSight - Digital Forensics and Incident Reconstruction Platform">
+
+    <meta name="csrf-token" content="{{ csrf_token() }}">
 
     <link rel="stylesheet"
           href="{{ url_for('static', filename='css/style.css') }}">
@@ -50,12 +53,46 @@
             About
         </a>
 
+        {% if current_user.is_authenticated
+              and current_user.role == "ADMIN" %}
+
+            <a href="{{ url_for('auth.admin_accounts') }}">
+                Admin Dashboard
+            </a>
+
+        {% endif %}
+
     </nav>
 
-    <a href="{{ url_for('home') }}#modules"
-       class="topbar-button">
-        Explore Platform
-    </a>
+    {% if current_user.is_authenticated %}
+
+        <div class="topbar-auth">
+
+            <span class="user-greeting">
+                {{ current_user.username }}
+            </span>
+
+            <form method="POST" action="{{ url_for('auth.logout') }}">
+                <input
+                    type="hidden"
+                    name="csrf_token"
+                    value="{{ csrf_token() }}">
+
+                <button type="submit" class="topbar-button">
+                    Logout
+                </button>
+            </form>
+
+        </div>
+
+    {% else %}
+
+        <a href="{{ url_for('auth.login') }}"
+           class="topbar-button">
+            Login
+        </a>
+
+    {% endif %}
 
 </header>
 

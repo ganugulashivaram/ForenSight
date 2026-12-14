@@ -22,6 +22,35 @@ if (menuToggle && topNavigation) {
 
 
 // ==========================================
+
+// ==========================================
+// CSRF PROTECTION FOR STATE-CHANGING REQUESTS
+// ==========================================
+
+function csrfFetch(url, options = {}) {
+    const method = String(options.method || "GET").toUpperCase();
+    const headers = new Headers(options.headers || {});
+
+    if (["POST", "PUT", "PATCH", "DELETE"].includes(method)) {
+        const tokenElement = document.querySelector(
+            'meta[name="csrf-token"]'
+        );
+
+        const token = tokenElement ? tokenElement.content : "";
+
+        if (!token) {
+            throw new Error("CSRF token is missing. Reload the page and try again.");
+        }
+
+        headers.set("X-CSRFToken", token);
+    }
+
+    return fetch(url, {
+        ...options,
+        headers
+    });
+}
+
 // SHARED HELPERS
 // ==========================================
 
@@ -346,7 +375,7 @@ if (evidenceUploadForm) {
 
         try {
 
-            const response = await fetch("/api/evidence", {
+            const response = await csrfFetch("/api/evidence", {
                 method: "POST",
                 body: formData
             });
@@ -398,7 +427,7 @@ if (evidenceUploadForm) {
 
         try {
 
-            const response = await fetch(
+            const response = await csrfFetch(
                 `/api/evidence/${evidenceId}/verify`,
                 {
                     method: "POST"
@@ -775,7 +804,7 @@ if (memoryAnalysisForm) {
 
     async function fetchMemoryJSON(url, options = {}) {
 
-        const response = await fetch(url, options);
+        const response = await csrfFetch(url, options);
 
         let data;
 

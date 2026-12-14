@@ -1130,3 +1130,372 @@ button {
         padding: 12px;
     }
 }
+
+/* =========================================
+   FORENSIGHT AUTHENTICATION PAGES
+========================================= */
+
+.auth-container {
+    min-height: 75vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 55px 20px;
+    background:
+        radial-gradient(
+            circle at 15% 20%,
+            rgba(37, 99, 235, 0.13),
+            transparent 35%
+        ),
+        radial-gradient(
+            circle at 85% 80%,
+            rgba(124, 58, 237, 0.12),
+            transparent 35%
+        );
+}
+
+.auth-card {
+    width: 100%;
+    max-width: 440px;
+    padding: 38px;
+    border: 1px solid #334565;
+    border-radius: 16px;
+    background: linear-gradient(
+        145deg,
+        #17233a,
+        #111827 75%
+    );
+    box-shadow:
+        0 20px 60px rgba(0, 0, 0, 0.35),
+        0 0 30px rgba(37, 99, 235, 0.08);
+}
+
+.auth-brand-icon {
+    width: 54px;
+    height: 54px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 18px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #2563eb, #7c3aed);
+    color: #ffffff;
+    font-size: 27px;
+    font-weight: bold;
+    box-shadow: 0 8px 25px rgba(37, 99, 235, 0.3);
+}
+
+.auth-eyebrow {
+    margin: 0 0 10px;
+    color: #60a5fa;
+    text-align: center;
+    font-size: 11px;
+    font-weight: bold;
+    letter-spacing: 2px;
+}
+
+.auth-card h1 {
+    margin: 0;
+    color: #f9fafb;
+    text-align: center;
+    font-size: 29px;
+}
+
+.auth-description {
+    margin: 12px 0 30px;
+    color: #9ca3af;
+    text-align: center;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+.auth-card .form-group {
+    margin-bottom: 21px;
+}
+
+.auth-card label {
+    display: block;
+    margin-bottom: 9px;
+    color: #d1d5db;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.auth-card input {
+    width: 100%;
+    min-width: 0;
+    height: 46px;
+    padding: 12px 14px;
+    border: 1px solid #374b69;
+    border-radius: 8px;
+    background: #0b1425;
+    color: #f9fafb;
+    font-size: 14px;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.auth-card input::placeholder {
+    color: #64748b;
+}
+
+.auth-card input:focus {
+    border-color: #60a5fa;
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(96, 165, 250, 0.15);
+}
+
+.password-wrapper {
+    position: relative;
+}
+
+.password-wrapper input {
+    padding-right: 52px;
+}
+
+.password-toggle {
+    position: absolute;
+    top: 50%;
+    right: 7px;
+    width: 36px;
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 7px;
+    transform: translateY(-50%);
+    border: none;
+    background: transparent;
+    color: #94a3b8;
+}
+
+.password-toggle:hover {
+    background: #26364e;
+    color: #60a5fa;
+}
+
+.eye-icon {
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.auth-submit {
+    width: 100%;
+    min-height: 47px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 27px;
+    border: none;
+    border-radius: 8px;
+    background: linear-gradient(100deg, #2563eb, #4f46e5);
+    color: #ffffff;
+    font-size: 15px;
+    font-weight: bold;
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.auth-submit:hover {
+    transform: translateY(-2px);
+    background: linear-gradient(100deg, #1d4ed8, #4338ca);
+    box-shadow: 0 8px 22px rgba(37, 99, 235, 0.25);
+}
+
+.auth-error {
+    margin-bottom: 22px;
+    padding: 12px 14px;
+    border: 1px solid #7f1d1d;
+    border-radius: 8px;
+    background: rgba(127, 29, 29, 0.2);
+    color: #fca5a5;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.auth-footer {
+    margin-top: 25px;
+    padding-top: 18px;
+    border-top: 1px solid #2b3850;
+    color: #64748b;
+    text-align: center;
+    font-size: 11px;
+}
+
+@media (max-width: 600px) {
+    .auth-container {
+        min-height: 70vh;
+        padding: 30px 14px;
+    }
+
+    .auth-card {
+        padding: 28px 22px;
+    }
+
+    .auth-card h1 {
+        font-size: 25px;
+    }
+}
+
+/* =========================================
+   ADMIN ACCOUNT MANAGEMENT
+========================================= */
+
+.admin-container {
+    max-width: 1250px;
+    margin: 0 auto;
+    padding: 35px 24px 60px;
+}
+
+.admin-heading {
+    margin-bottom: 28px;
+}
+
+.admin-eyebrow {
+    margin: 0 0 8px;
+    color: #60a5fa;
+    font-size: 11px;
+    font-weight: bold;
+    letter-spacing: 2px;
+}
+
+.admin-heading h1 {
+    margin: 0 0 10px;
+    color: #f9fafb;
+    font-size: 30px;
+}
+
+.admin-heading p:last-child {
+    color: #9ca3af;
+}
+
+.admin-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 16px;
+    margin-bottom: 30px;
+}
+
+.admin-stat-card {
+    padding: 22px;
+    border: 1px solid #2b3850;
+    border-radius: 10px;
+    background: #172033;
+}
+
+.admin-stat-card span {
+    display: block;
+    margin-bottom: 12px;
+    color: #9ca3af;
+    font-size: 13px;
+}
+
+.admin-stat-card strong {
+    color: #60a5fa;
+    font-size: 30px;
+}
+
+.admin-section {
+    margin-bottom: 28px;
+    padding: 22px;
+    border: 1px solid #2b3850;
+    border-radius: 10px;
+    background: #111827;
+}
+
+.admin-section h2 {
+    margin: 0 0 20px;
+    color: #f9fafb;
+    font-size: 19px;
+}
+
+.admin-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.admin-actions form {
+    margin: 0;
+}
+
+.admin-actions button {
+    min-width: 85px;
+    padding: 8px 12px;
+    font-size: 12px;
+}
+
+.admin-actions .approve-button {
+    border-color: #15803d;
+    background: #166534;
+}
+
+.admin-actions .approve-button:hover {
+    background: #15803d;
+}
+
+.admin-actions .reject-button {
+    border-color: #b91c1c;
+    background: #991b1b;
+}
+
+.admin-actions .reject-button:hover {
+    background: #b91c1c;
+}
+
+.request-status {
+    font-size: 12px;
+    font-weight: bold;
+}
+
+.request-status.approved {
+    color: #4ade80;
+}
+
+.request-status.rejected {
+    color: #f87171;
+}
+
+.admin-empty {
+    padding: 18px;
+    border: 1px dashed #374151;
+    border-radius: 8px;
+    color: #9ca3af;
+    text-align: center;
+}
+
+.admin-message {
+    margin-bottom: 20px;
+    padding: 13px 16px;
+    border: 1px solid #2563eb;
+    border-radius: 8px;
+    background: #172554;
+    color: #bfdbfe;
+}
+
+@media (max-width: 600px) {
+    .admin-container {
+        padding: 22px 12px 40px;
+    }
+
+    .admin-section {
+        padding: 14px;
+    }
+
+    .admin-heading h1 {
+        font-size: 24px;
+    }
+
+    .admin-actions {
+        flex-direction: column;
+    }
+
+    .admin-actions button {
+        width: 100%;
+    }
+}
+

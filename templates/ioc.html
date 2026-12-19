@@ -1,0 +1,279 @@
+
+<section class="ioc-section" id="iocSection"
+         data-role="{{ current_user.role }}">
+
+    <div class="ioc-overview">
+
+        <div class="ioc-stat-card">
+            <span>Total indicators</span>
+            <strong id="iocTotalCount">0</strong>
+        </div>
+
+        <div class="ioc-stat-card">
+            <span>High / Critical</span>
+            <strong id="iocHighCount">0</strong>
+        </div>
+
+        <div class="ioc-stat-card">
+            <span>Confirmed malicious</span>
+            <strong id="iocMaliciousCount">0</strong>
+        </div>
+
+        <div class="ioc-stat-card">
+            <span>New indicators</span>
+            <strong id="iocNewCount">0</strong>
+        </div>
+
+    </div>
+
+    <div id="iocMessage"
+         class="ioc-message"
+         role="status"
+         aria-live="polite"
+         hidden></div>
+
+    <section class="ioc-panel">
+
+        <div class="ioc-panel-heading">
+            <div>
+                <h2>Indicator Management</h2>
+                <p>View indicators associated with accessible cases.</p>
+            </div>
+
+            <button type="button"
+                    id="iocRefreshButton"
+                    class="ioc-button secondary">
+                Refresh
+            </button>
+        </div>
+
+        <div class="ioc-toolbar">
+
+            <div class="ioc-field">
+                <label for="iocCaseFilter">Case</label>
+
+                <select id="iocCaseFilter">
+                    <option value="">All accessible cases</option>
+                </select>
+            </div>
+
+            <div class="ioc-field">
+                <label for="iocSearch">Search</label>
+
+                <input id="iocSearch"
+                       type="search"
+                       placeholder="Search value, case or notes">
+            </div>
+
+            <div class="ioc-field">
+                <label for="iocTypeFilter">Indicator type</label>
+
+                <select id="iocTypeFilter">
+                    <option value="">All types</option>
+                    <option value="IP">IP</option>
+                    <option value="DOMAIN">DOMAIN</option>
+                    <option value="URL">URL</option>
+                    <option value="MD5">MD5</option>
+                    <option value="SHA1">SHA1</option>
+                    <option value="SHA256">SHA256</option>
+                    <option value="SHA512">SHA512</option>
+                </select>
+            </div>
+
+            <div class="ioc-field">
+                <label for="iocSeverityFilter">Severity</label>
+
+                <select id="iocSeverityFilter">
+                    <option value="">All severities</option>
+                    <option value="INFO">Info</option>
+                    <option value="LOW">Low</option>
+                    <option value="MEDIUM">Medium</option>
+                    <option value="HIGH">High</option>
+                    <option value="CRITICAL">Critical</option>
+                </select>
+            </div>
+
+            <div class="ioc-field">
+                <label for="iocStatusFilter">Status</label>
+
+                <select id="iocStatusFilter">
+                    <option value="">All statuses</option>
+                    <option value="NEW">New</option>
+                    <option value="INVESTIGATING">Investigating</option>
+                    <option value="CONFIRMED_MALICIOUS">Confirmed malicious</option>
+                    <option value="BENIGN">Benign</option>
+                    <option value="RESOLVED">Resolved</option>
+                </select>
+            </div>
+
+        </div>
+
+        <div class="ioc-table-actions">
+
+            <span id="iocResultCount">0 records</span>
+
+            <button type="button"
+                    id="iocExportButton"
+                    class="ioc-button secondary">
+                Export CSV
+            </button>
+
+        </div>
+
+        <div class="ioc-table-wrapper">
+
+            <table class="ioc-table">
+
+                <thead>
+                    <tr>
+                        <th>Case</th>
+                        <th>Type</th>
+                        <th>Indicator</th>
+                        <th>Severity</th>
+                        <th>Status</th>
+                        <th>Confidence</th>
+                        <th>Source</th>
+                        <th>Created</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+
+                <tbody id="iocTableBody">
+                    <tr>
+                        <td colspan="9" class="ioc-empty">
+                            Loading indicators...
+                        </td>
+                    </tr>
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </section>
+
+    {% if current_user.role in ["ADMIN", "INVESTIGATOR"] %}
+
+    <section class="ioc-panel">
+
+        <div class="ioc-panel-heading">
+            <div>
+                <h2>Register New Indicator</h2>
+                <p>Add an indicator to an accessible investigation case.</p>
+            </div>
+        </div>
+
+        <form id="iocCreateForm" class="ioc-form">
+
+            <div class="ioc-form-grid">
+
+                <div class="ioc-field">
+                    <label for="iocCreateCase">Investigation case</label>
+
+                    <select id="iocCreateCase"
+                            name="case_id"
+                            required>
+                        <option value="">Loading cases...</option>
+                    </select>
+                </div>
+
+                <div class="ioc-field">
+                    <label for="iocCreateType">Indicator type</label>
+
+                    <select id="iocCreateType"
+                            name="indicator_type"
+                            required>
+                        <option value="IP">IP address</option>
+                        <option value="DOMAIN">Domain</option>
+                        <option value="URL">URL</option>
+                        <option value="MD5">MD5</option>
+                        <option value="SHA1">SHA1</option>
+                        <option value="SHA256">SHA256</option>
+                        <option value="SHA512">SHA512</option>
+                    </select>
+                </div>
+
+                <div class="ioc-field ioc-field-wide">
+                    <label for="iocCreateValue">Indicator value</label>
+
+                    <input id="iocCreateValue"
+                           name="value"
+                           type="text"
+                           maxlength="2048"
+                           placeholder="Enter IP, domain, URL or hash"
+                           required>
+                </div>
+
+                <div class="ioc-field">
+                    <label for="iocCreateSeverity">Severity</label>
+
+                    <select id="iocCreateSeverity"
+                            name="severity">
+                        <option value="INFO">Info</option>
+                        <option value="LOW">Low</option>
+                        <option value="MEDIUM" selected>Medium</option>
+                        <option value="HIGH">High</option>
+                        <option value="CRITICAL">Critical</option>
+                    </select>
+                </div>
+
+                <div class="ioc-field">
+                    <label for="iocCreateConfidence">
+                        Confidence (0–100)
+                    </label>
+
+                    <input id="iocCreateConfidence"
+                           name="confidence"
+                           type="number"
+                           min="0"
+                           max="100"
+                           value="50"
+                           required>
+                </div>
+
+                <div class="ioc-field">
+                    <label for="iocCreateSource">Source</label>
+
+                    <input id="iocCreateSource"
+                           name="source"
+                           type="text"
+                           maxlength="120"
+                           value="MANUAL"
+                           required>
+                </div>
+
+                <div class="ioc-field ioc-field-wide">
+                    <label for="iocCreateNotes">Analyst notes</label>
+
+                    <textarea id="iocCreateNotes"
+                              name="analyst_notes"
+                              rows="4"
+                              maxlength="5000"
+                              placeholder="Add investigation notes (optional)"></textarea>
+                </div>
+
+            </div>
+
+            <button type="submit"
+                    id="iocCreateButton"
+                    class="ioc-button primary">
+                Register Indicator
+            </button>
+
+        </form>
+
+    </section>
+
+    {% else %}
+
+    <section class="ioc-panel ioc-readonly">
+        <strong>Read-only access</strong>
+        <p>
+            Your AUDITOR role allows you to review and export IOC records.
+            Creating and updating indicators is not permitted.
+        </p>
+    </section>
+
+    {% endif %}
+
+</section>

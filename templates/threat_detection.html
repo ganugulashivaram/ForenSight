@@ -1,0 +1,1227 @@
+
+<style>
+    .td-section {
+        padding-top: 25px;
+    }
+
+    .td-panel {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 22px;
+        margin-bottom: 22px;
+    }
+
+    .td-panel h2 {
+        font-family: var(--heading-font);
+        font-size: 19px;
+        margin: 8px 0;
+    }
+
+    .td-description {
+        color: var(--muted);
+        font-size: 12px;
+        line-height: 1.7;
+        margin-bottom: 18px;
+    }
+
+    .td-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 13px;
+        margin-bottom: 22px;
+    }
+
+    .td-stat {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 16px;
+        min-width: 0;
+    }
+
+    .td-stat-label {
+        display: block;
+        color: var(--muted);
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: .6px;
+        text-transform: uppercase;
+    }
+
+    .td-stat-value {
+        display: block;
+        font-size: 25px;
+        font-weight: 700;
+        margin-top: 9px;
+    }
+
+    .td-stat.high .td-stat-value,
+    .td-stat.critical .td-stat-value {
+        color: #fca5a5;
+    }
+
+    .td-stat.medium .td-stat-value {
+        color: #fcd34d;
+    }
+
+    .td-stat.low .td-stat-value {
+        color: #6ee7b7;
+    }
+
+    .td-fields {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 16px;
+        margin-bottom: 18px;
+    }
+
+    .td-field {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        min-width: 0;
+    }
+
+    .td-field label {
+        color: var(--muted);
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: .5px;
+        text-transform: uppercase;
+    }
+
+    .td-field select {
+        width: 100%;
+        min-height: 42px;
+        padding: 10px 12px;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        background: #0c1422;
+        color: var(--text);
+        font-size: 12px;
+    }
+
+    .td-field select:focus {
+        outline: 1px solid var(--primary);
+        border-color: var(--primary);
+    }
+
+    .td-button {
+        border: 0;
+        border-radius: 6px;
+        padding: 10px 15px;
+        background: var(--primary);
+        color: white;
+        font-size: 11px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: .2s;
+    }
+
+    .td-button:hover {
+        background: #2c70e8;
+    }
+
+    .td-button:disabled {
+        opacity: .5;
+        cursor: not-allowed;
+    }
+
+    .td-button.secondary {
+        background: var(--surface-light);
+        border: 1px solid var(--border);
+    }
+
+    .td-button.secondary:hover {
+        border-color: var(--primary);
+    }
+
+    .td-button.small {
+        padding: 7px 10px;
+        font-size: 10px;
+    }
+
+    .td-actions {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+
+    .td-message {
+        display: none;
+        padding: 12px 14px;
+        margin-top: 16px;
+        border-radius: 6px;
+        font-size: 12px;
+        line-height: 1.6;
+        overflow-wrap: anywhere;
+    }
+
+    .td-message.visible {
+        display: block;
+    }
+
+    .td-message.info {
+        color: #93c5fd;
+        background: rgba(67, 136, 255, .1);
+        border: 1px solid rgba(67, 136, 255, .4);
+    }
+
+    .td-message.success {
+        color: #6ee7b7;
+        background: rgba(52, 211, 153, .1);
+        border: 1px solid rgba(52, 211, 153, .4);
+    }
+
+    .td-message.error {
+        color: #fca5a5;
+        background: rgba(248, 113, 113, .1);
+        border: 1px solid rgba(248, 113, 113, .4);
+    }
+
+    .td-toolbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 14px;
+        margin-bottom: 17px;
+    }
+
+    .td-count {
+        color: var(--muted);
+        font-size: 11px;
+    }
+
+    .td-table-wrapper {
+        width: 100%;
+        overflow-x: auto;
+    }
+
+    .td-table {
+        width: 100%;
+        min-width: 1050px;
+        border-collapse: collapse;
+        text-align: left;
+    }
+
+    .td-table th {
+        padding: 12px;
+        background: #0c1422;
+        border-bottom: 1px solid var(--border);
+        color: var(--muted);
+        font-size: 10px;
+        letter-spacing: .6px;
+        text-transform: uppercase;
+    }
+
+    .td-table td {
+        padding: 13px 12px;
+        border-bottom: 1px solid var(--border);
+        font-size: 11px;
+        vertical-align: top;
+    }
+
+    .td-table tr:last-child td {
+        border-bottom: 0;
+    }
+
+    .td-title {
+        min-width: 190px;
+        max-width: 280px;
+        color: var(--text);
+        font-weight: 700;
+        overflow-wrap: anywhere;
+    }
+
+    .td-details {
+        min-width: 280px;
+        max-width: 420px;
+        color: var(--muted);
+        line-height: 1.7;
+        overflow-wrap: anywhere;
+    }
+
+    .td-muted {
+        color: var(--muted);
+        font-size: 10px;
+        overflow-wrap: anywhere;
+    }
+
+    .td-badge {
+        display: inline-block;
+        padding: 5px 8px;
+        border-radius: 4px;
+        font-size: 9px;
+        font-weight: 700;
+        white-space: nowrap;
+    }
+
+    .td-badge.low,
+    .td-badge.resolved {
+        color: #6ee7b7;
+        background: rgba(52, 211, 153, .12);
+    }
+
+    .td-badge.medium,
+    .td-badge.investigating {
+        color: #fcd34d;
+        background: rgba(245, 158, 11, .12);
+    }
+
+    .td-badge.high,
+    .td-badge.critical,
+    .td-badge.open {
+        color: #fca5a5;
+        background: rgba(248, 113, 113, .12);
+    }
+
+    .td-status-controls {
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+        min-width: 125px;
+    }
+
+    .td-status-controls select {
+        width: 100%;
+        padding: 7px;
+        border: 1px solid var(--border);
+        border-radius: 5px;
+        background: #0c1422;
+        color: var(--text);
+        font-size: 10px;
+    }
+
+    .td-empty {
+        padding: 30px 15px !important;
+        color: var(--muted);
+        text-align: center;
+    }
+
+    .td-note {
+        margin-top: 16px;
+        color: var(--muted);
+        font-size: 10px;
+        line-height: 1.7;
+    }
+
+    .td-result {
+        margin-top: 18px;
+    }
+
+    .td-result[hidden] {
+        display: none;
+    }
+
+    .td-result-list {
+        margin-top: 12px;
+        display: grid;
+        gap: 10px;
+    }
+
+    .td-result-item {
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        padding: 12px;
+        background: rgba(255,255,255,.02);
+    }
+
+    .td-result-item strong {
+        display: block;
+        font-size: 12px;
+        margin-bottom: 7px;
+    }
+
+    .td-result-item p {
+        color: var(--muted);
+        font-size: 11px;
+        line-height: 1.6;
+        margin: 0;
+    }
+
+    @media(max-width: 850px) {
+        .td-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+
+    @media(max-width: 600px) {
+        .td-fields {
+            grid-template-columns: 1fr;
+        }
+
+        .td-panel {
+            padding: 16px;
+        }
+    }
+</style>
+
+<section
+    class="td-section"
+    id="threatDetectionModule"
+    data-role="{{ current_user.role|upper }}"
+>
+
+    <div class="td-grid">
+
+        <div class="td-stat">
+            <span class="td-stat-label">Visible Findings</span>
+            <span class="td-stat-value" id="tdTotalCount">0</span>
+        </div>
+
+        <div class="td-stat critical">
+            <span class="td-stat-label">Critical</span>
+            <span class="td-stat-value" id="tdCriticalCount">0</span>
+        </div>
+
+        <div class="td-stat high">
+            <span class="td-stat-label">High</span>
+            <span class="td-stat-value" id="tdHighCount">0</span>
+        </div>
+
+        <div class="td-stat medium">
+            <span class="td-stat-label">Medium / Low</span>
+            <span class="td-stat-value" id="tdOtherCount">0</span>
+        </div>
+
+    </div>
+
+    {% if current_user.role|upper in ["ADMIN", "INVESTIGATOR"] %}
+
+    <div class="td-panel">
+
+        <span class="section-label">DETECTION EXECUTION</span>
+
+        <h2>Run Threat Detection</h2>
+
+        <p class="td-description">
+            Select one accessible evidence record. ForenSight will
+            inspect its completed network, event-log and memory analyses
+            using the existing detection engine.
+        </p>
+
+        <div class="td-fields">
+
+            <div class="td-field">
+                <label for="tdRunEvidence">
+                    Select Evidence
+                </label>
+
+                <select id="tdRunEvidence">
+                    <option value="">Loading accessible evidence...</option>
+                </select>
+            </div>
+
+        </div>
+
+        <div class="td-actions">
+
+            <button
+                type="button"
+                class="td-button"
+                id="tdRunButton"
+                disabled
+            >
+                Run Detection
+            </button>
+
+            <button
+                type="button"
+                class="td-button secondary"
+                id="tdRefreshEvidence"
+            >
+                Refresh Evidence
+            </button>
+
+        </div>
+
+        <div
+            class="td-message"
+            id="tdRunMessage"
+            role="status"
+            aria-live="polite"
+        ></div>
+
+        <section class="td-result" id="tdRunResult" hidden>
+
+            <h3 class="history-subheading">
+                Latest Execution Result
+            </h3>
+
+            <div id="tdRunSummary"></div>
+
+            <div
+                class="td-result-list"
+                id="tdRunDetectionList"
+            ></div>
+
+        </section>
+
+        <p class="td-note">
+            Detection execution only examines the selected evidence.
+            Existing findings are protected against duplicate insertion
+            by the detection engine. A detection is an investigative lead,
+            not proof of malicious activity.
+        </p>
+
+    </div>
+
+    {% endif %}
+
+    <div class="td-panel">
+
+        <div class="td-toolbar">
+
+            <div>
+                <span class="section-label">DETECTION RECORDS</span>
+                <h2>Threat Detection Findings</h2>
+
+                <span class="td-count" id="tdRecordCount">
+                    Loading detection records...
+                </span>
+            </div>
+
+            <button
+                type="button"
+                class="td-button secondary"
+                id="tdRefreshDetections"
+            >
+                Refresh Findings
+            </button>
+
+        </div>
+
+        <div class="td-fields">
+
+            <div class="td-field">
+                <label for="tdEvidenceFilter">
+                    Evidence
+                </label>
+
+                <select id="tdEvidenceFilter">
+                    <option value="">All accessible evidence</option>
+                </select>
+            </div>
+
+            <div class="td-field">
+                <label for="tdSeverityFilter">
+                    Severity
+                </label>
+
+                <select id="tdSeverityFilter">
+                    <option value="">All severities</option>
+                    <option value="CRITICAL">Critical</option>
+                    <option value="HIGH">High</option>
+                    <option value="MEDIUM">Medium</option>
+                    <option value="LOW">Low</option>
+                </select>
+            </div>
+
+            <div class="td-field">
+                <label for="tdStatusFilter">
+                    Status
+                </label>
+
+                <select id="tdStatusFilter">
+                    <option value="">All statuses</option>
+                    <option value="OPEN">Open</option>
+                    <option value="INVESTIGATING">Investigating</option>
+                    <option value="RESOLVED">Resolved</option>
+                </select>
+            </div>
+
+            <div class="td-field">
+                <label for="tdSourceFilter">
+                    Detection Source
+                </label>
+
+                <select id="tdSourceFilter">
+                    <option value="">All sources</option>
+                    <option value="NETWORK">Network</option>
+                    <option value="EVENT_LOG">Event Log</option>
+                    <option value="MEMORY">Memory</option>
+                </select>
+            </div>
+
+        </div>
+
+        <div
+            class="td-message"
+            id="tdListMessage"
+            role="status"
+            aria-live="polite"
+        ></div>
+
+        <div class="td-table-wrapper">
+
+            <table class="td-table">
+
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Evidence</th>
+                        <th>Detection</th>
+                        <th>Source</th>
+                        <th>Severity</th>
+                        <th>Confidence</th>
+                        <th>Status</th>
+                        <th>Created At</th>
+
+                        {% if current_user.role|upper in ["ADMIN", "INVESTIGATOR"] %}
+                        <th>Update Status</th>
+                        {% endif %}
+                    </tr>
+                </thead>
+
+                <tbody id="tdDetectionBody">
+                    <tr>
+                        <td
+                            colspan="{% if current_user.role|upper in ['ADMIN', 'INVESTIGATOR'] %}9{% else %}8{% endif %}"
+                            class="td-empty"
+                        >
+                            Loading detection records...
+                        </td>
+                    </tr>
+                </tbody>
+
+            </table>
+
+        </div>
+
+        <p class="td-note">
+            Findings are retrieved through the authenticated Threat Detection API.
+            Access to evidence and analysis records is controlled by the backend.
+            Status changes are recorded in the evidence audit history.
+        </p>
+
+    </div>
+
+</section>
+
+<script>
+(function () {
+    "use strict";
+
+    const root = document.getElementById("threatDetectionModule");
+
+    if (!root || root.dataset.initialized === "true") {
+        return;
+    }
+
+    root.dataset.initialized = "true";
+
+    const role = root.dataset.role;
+    const canManage = ["ADMIN", "INVESTIGATOR"].includes(role);
+
+    const csrfMeta = document.querySelector(
+        'meta[name="csrf-token"]'
+    );
+
+    const csrfToken = csrfMeta ? csrfMeta.content : "";
+
+    const elements = {
+        runEvidence: document.getElementById("tdRunEvidence"),
+        runButton: document.getElementById("tdRunButton"),
+        runMessage: document.getElementById("tdRunMessage"),
+        runResult: document.getElementById("tdRunResult"),
+        runSummary: document.getElementById("tdRunSummary"),
+        runDetectionList: document.getElementById("tdRunDetectionList"),
+
+        refreshEvidence: document.getElementById("tdRefreshEvidence"),
+        refreshDetections: document.getElementById("tdRefreshDetections"),
+
+        evidenceFilter: document.getElementById("tdEvidenceFilter"),
+        severityFilter: document.getElementById("tdSeverityFilter"),
+        statusFilter: document.getElementById("tdStatusFilter"),
+        sourceFilter: document.getElementById("tdSourceFilter"),
+
+        listMessage: document.getElementById("tdListMessage"),
+        detectionBody: document.getElementById("tdDetectionBody"),
+        recordCount: document.getElementById("tdRecordCount"),
+
+        totalCount: document.getElementById("tdTotalCount"),
+        criticalCount: document.getElementById("tdCriticalCount"),
+        highCount: document.getElementById("tdHighCount"),
+        otherCount: document.getElementById("tdOtherCount")
+    };
+
+    function escapeHTML(value) {
+        return String(value ?? "").replace(/[&<>"']/g, function (char) {
+            const replacements = {
+                "&": "&amp;",
+                "<": "&lt;",
+                ">": "&gt;",
+                '"': "&quot;",
+                "'": "&#39;"
+            };
+
+            return replacements[char];
+        });
+    }
+
+    function showMessage(element, message, type) {
+        if (!element) {
+            return;
+        }
+
+        element.textContent = message;
+        element.className = "td-message visible " + type;
+    }
+
+    function hideMessage(element) {
+        if (!element) {
+            return;
+        }
+
+        element.textContent = "";
+        element.className = "td-message";
+    }
+
+    function formatDate(value) {
+        if (!value) {
+            return "—";
+        }
+
+        const date = new Date(value);
+
+        if (Number.isNaN(date.getTime())) {
+            return String(value);
+        }
+
+        return date.toLocaleString();
+    }
+
+    async function apiRequest(url, options = {}) {
+        const headers = {
+            "Accept": "application/json",
+            ...(options.headers || {})
+        };
+
+        if (options.method &&
+            ["POST", "PATCH", "PUT", "DELETE"].includes(
+                options.method.toUpperCase()
+            )) {
+
+            if (!csrfToken) {
+                throw new Error("CSRF token is missing. Reload the page.");
+            }
+
+            headers["X-CSRFToken"] = csrfToken;
+        }
+
+        const response = await fetch(url, {
+            ...options,
+            headers,
+            credentials: "same-origin"
+        });
+
+        const responseText = await response.text();
+
+        let data;
+
+        try {
+            data = responseText ? JSON.parse(responseText) : {};
+        } catch {
+            throw new Error(
+                "The server returned an invalid response. HTTP " +
+                response.status
+            );
+        }
+
+        if (!response.ok || data.success === false) {
+            throw new Error(
+                data.error ||
+                data.message ||
+                "Request failed. HTTP " + response.status
+            );
+        }
+
+        return data;
+    }
+
+    function evidenceLabel(record) {
+        return "#" + record.id + " - " + record.filename;
+    }
+
+    async function loadEvidence() {
+        try {
+            const data = await apiRequest("/api/evidence");
+
+            const evidence = Array.isArray(data.evidence)
+                ? data.evidence
+                : [];
+
+            if (canManage && elements.runEvidence) {
+                const previousRunValue = elements.runEvidence.value;
+
+                elements.runEvidence.innerHTML =
+                    '<option value="">Select evidence to analyze</option>';
+
+                evidence.forEach(function (record) {
+                    const option = document.createElement("option");
+
+                    option.value = record.id;
+                    option.textContent = evidenceLabel(record);
+
+                    elements.runEvidence.appendChild(option);
+                });
+
+                if (evidence.some(
+                    record => String(record.id) === previousRunValue
+                )) {
+                    elements.runEvidence.value = previousRunValue;
+                }
+
+                elements.runButton.disabled = evidence.length === 0;
+            }
+
+            const previousFilterValue = elements.evidenceFilter.value;
+
+            elements.evidenceFilter.innerHTML =
+                '<option value="">All accessible evidence</option>';
+
+            evidence.forEach(function (record) {
+                const option = document.createElement("option");
+
+                option.value = record.id;
+                option.textContent = evidenceLabel(record);
+
+                elements.evidenceFilter.appendChild(option);
+            });
+
+            if (evidence.some(
+                record => String(record.id) === previousFilterValue
+            )) {
+                elements.evidenceFilter.value = previousFilterValue;
+            }
+
+            return evidence;
+
+        } catch (error) {
+            showMessage(
+                elements.listMessage,
+                "Could not load accessible evidence: " + error.message,
+                "error"
+            );
+
+            if (canManage && elements.runButton) {
+                elements.runButton.disabled = true;
+            }
+
+            return [];
+        }
+    }
+
+    function getFilterURL() {
+        const parameters = new URLSearchParams();
+
+        const filters = [
+            ["evidence_id", elements.evidenceFilter.value],
+            ["severity", elements.severityFilter.value],
+            ["status", elements.statusFilter.value],
+            ["source_type", elements.sourceFilter.value]
+        ];
+
+        filters.forEach(function ([key, value]) {
+            if (value) {
+                parameters.set(key, value);
+            }
+        });
+
+        const query = parameters.toString();
+
+        return "/api/threat-detection" +
+            (query ? "?" + query : "");
+    }
+
+    function updateStatistics(detections) {
+        const critical = detections.filter(
+            item => item.severity === "CRITICAL"
+        ).length;
+
+        const high = detections.filter(
+            item => item.severity === "HIGH"
+        ).length;
+
+        const other = detections.filter(
+            item => ["MEDIUM", "LOW"].includes(item.severity)
+        ).length;
+
+        elements.totalCount.textContent = detections.length;
+        elements.criticalCount.textContent = critical;
+        elements.highCount.textContent = high;
+        elements.otherCount.textContent = other;
+    }
+
+    function renderDetections(detections) {
+        updateStatistics(detections);
+
+        elements.recordCount.textContent =
+            detections.length + " accessible finding(s) returned";
+
+        if (!detections.length) {
+            const columns = canManage ? 9 : 8;
+
+            elements.detectionBody.innerHTML =
+                '<tr><td colspan="' + columns +
+                '" class="td-empty">' +
+                'No threat detection findings match these filters.' +
+                '</td></tr>';
+
+            return;
+        }
+
+        elements.detectionBody.innerHTML = detections.map(function (item) {
+            const severity = String(item.severity || "").toLowerCase();
+            const status = String(item.status || "").toLowerCase();
+
+            const source = String(item.source_type || "")
+                .replaceAll("_", " ");
+
+            let statusControls = "";
+
+            if (canManage) {
+                statusControls = `
+                    <td>
+                        <div class="td-status-controls">
+                            <select
+                                class="td-status-select"
+                                data-detection-id="${escapeHTML(item.id)}"
+                            >
+                                <option value="OPEN"
+                                    ${item.status === "OPEN" ? "selected" : ""}>
+                                    Open
+                                </option>
+
+                                <option value="INVESTIGATING"
+                                    ${item.status === "INVESTIGATING" ? "selected" : ""}>
+                                    Investigating
+                                </option>
+
+                                <option value="RESOLVED"
+                                    ${item.status === "RESOLVED" ? "selected" : ""}>
+                                    Resolved
+                                </option>
+                            </select>
+
+                            <button
+                                type="button"
+                                class="td-button small td-save-status"
+                                data-detection-id="${escapeHTML(item.id)}"
+                            >
+                                Save Status
+                            </button>
+                        </div>
+                    </td>
+                `;
+            }
+
+            return `
+                <tr>
+                    <td>#${escapeHTML(item.id)}</td>
+
+                    <td>
+                        <strong>${escapeHTML(item.filename)}</strong>
+                        <div class="td-muted">
+                            Evidence #${escapeHTML(item.evidence_id)}
+                        </div>
+                    </td>
+
+                    <td>
+                        <div class="td-title">
+                            ${escapeHTML(item.title)}
+                        </div>
+
+                        <div class="td-details">
+                            ${escapeHTML(item.description)}
+                        </div>
+
+                        <div class="td-muted">
+                            Rule: ${escapeHTML(item.rule_id)}
+                        </div>
+
+                        <div class="td-muted">
+                            Analysis ID: ${escapeHTML(item.source_analysis_id)}
+                        </div>
+                    </td>
+
+                    <td>${escapeHTML(source)}</td>
+
+                    <td>
+                        <span class="td-badge ${escapeHTML(severity)}">
+                            ${escapeHTML(item.severity)}
+                        </span>
+                    </td>
+
+                    <td>${escapeHTML(item.confidence)}</td>
+
+                    <td>
+                        <span class="td-badge ${escapeHTML(status)}">
+                            ${escapeHTML(item.status)}
+                        </span>
+                    </td>
+
+                    <td>
+                        <span class="td-muted">
+                            ${escapeHTML(formatDate(item.created_at))}
+                        </span>
+                    </td>
+
+                    ${statusControls}
+                </tr>
+            `;
+        }).join("");
+    }
+
+    async function loadDetections() {
+        hideMessage(elements.listMessage);
+
+        elements.detectionBody.innerHTML =
+            '<tr><td colspan="' + (canManage ? 9 : 8) +
+            '" class="td-empty">Loading detection records...</td></tr>';
+
+        try {
+            const data = await apiRequest(getFilterURL());
+
+            const detections = Array.isArray(data.detections)
+                ? data.detections
+                : [];
+
+            renderDetections(detections);
+
+        } catch (error) {
+            elements.detectionBody.innerHTML =
+                '<tr><td colspan="' + (canManage ? 9 : 8) +
+                '" class="td-empty">Unable to load detection records.</td></tr>';
+
+            showMessage(
+                elements.listMessage,
+                error.message,
+                "error"
+            );
+        }
+    }
+
+    function renderExecutionResult(data) {
+        const newDetections = Array.isArray(data.detections)
+            ? data.detections
+            : [];
+
+        elements.runResult.hidden = false;
+
+        elements.runSummary.textContent =
+            "Execution completed. Evidence ID: " +
+            data.evidence_id +
+            ". New findings created: " +
+            data.new_detections + ".";
+
+        if (!newDetections.length) {
+            elements.runDetectionList.innerHTML =
+                '<div class="td-result-item">' +
+                '<strong>No new findings created</strong>' +
+                '<p>No new detections were generated from the completed ' +
+                'analyses for this evidence. Existing duplicate findings ' +
+                'are not inserted again.</p></div>';
+
+            return;
+        }
+
+        elements.runDetectionList.innerHTML =
+            newDetections.map(function (item) {
+                return `
+                    <div class="td-result-item">
+                        <strong>
+                            ${escapeHTML(item.title)}
+                        </strong>
+
+                        <p>
+                            Source: ${escapeHTML(item.source_type)}
+                            | Severity: ${escapeHTML(item.severity)}
+                            | Confidence: ${escapeHTML(item.confidence)}
+                            | Rule: ${escapeHTML(item.rule_id)}
+                        </p>
+                    </div>
+                `;
+            }).join("");
+    }
+
+    async function runDetection() {
+        const evidenceValue = elements.runEvidence.value;
+
+        if (!evidenceValue) {
+            showMessage(
+                elements.runMessage,
+                "Select an evidence record before running detection.",
+                "error"
+            );
+
+            return;
+        }
+
+        const evidenceId = Number(evidenceValue);
+
+        if (!Number.isSafeInteger(evidenceId) || evidenceId <= 0) {
+            showMessage(
+                elements.runMessage,
+                "Invalid evidence selection.",
+                "error"
+            );
+
+            return;
+        }
+
+        elements.runButton.disabled = true;
+        elements.runButton.textContent = "Running Detection...";
+
+        elements.runResult.hidden = true;
+
+        showMessage(
+            elements.runMessage,
+            "Detection is running for evidence #" + evidenceId + ".",
+            "info"
+        );
+
+        try {
+            const data = await apiRequest(
+                "/api/threat-detection/run",
+                {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        evidence_id: evidenceId
+                    })
+                }
+            );
+
+            renderExecutionResult(data);
+
+            showMessage(
+                elements.runMessage,
+                "Detection execution completed successfully.",
+                "success"
+            );
+
+            elements.evidenceFilter.value = String(evidenceId);
+
+            await loadDetections();
+
+        } catch (error) {
+            showMessage(
+                elements.runMessage,
+                "Detection execution failed: " + error.message,
+                "error"
+            );
+
+        } finally {
+            elements.runButton.disabled = false;
+            elements.runButton.textContent = "Run Detection";
+        }
+    }
+
+    async function updateDetectionStatus(button) {
+        const detectionId = Number(button.dataset.detectionId);
+
+        const row = button.closest("tr");
+
+        const select = row
+            ? row.querySelector(".td-status-select")
+            : null;
+
+        if (!Number.isSafeInteger(detectionId) || detectionId <= 0 || !select) {
+            showMessage(
+                elements.listMessage,
+                "Invalid detection status control.",
+                "error"
+            );
+
+            return;
+        }
+
+        const newStatus = select.value;
+
+        button.disabled = true;
+        button.textContent = "Saving...";
+
+        try {
+            await apiRequest(
+                "/api/threat-detection/" +
+                detectionId +
+                "/status",
+                {
+                    method: "PATCH",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        status: newStatus
+                    })
+                }
+            );
+
+            showMessage(
+                elements.listMessage,
+                "Detection #" + detectionId +
+                " status updated to " + newStatus + ".",
+                "success"
+            );
+
+            await loadDetections();
+
+        } catch (error) {
+            showMessage(
+                elements.listMessage,
+                error.message,
+                "error"
+            );
+
+            button.disabled = false;
+            button.textContent = "Save Status";
+        }
+    }
+
+    if (canManage) {
+        elements.runButton.addEventListener("click", runDetection);
+
+        elements.refreshEvidence.addEventListener("click", async function () {
+            await loadEvidence();
+        });
+    }
+
+    elements.refreshDetections.addEventListener(
+        "click",
+        loadDetections
+    );
+
+    [
+        elements.evidenceFilter,
+        elements.severityFilter,
+        elements.statusFilter,
+        elements.sourceFilter
+    ].forEach(function (element) {
+        element.addEventListener("change", loadDetections);
+    });
+
+    elements.detectionBody.addEventListener("click", function (event) {
+        const button = event.target.closest(".td-save-status");
+
+        if (!button || !canManage) {
+            return;
+        }
+
+        updateDetectionStatus(button);
+    });
+
+    async function initialize() {
+        await loadEvidence();
+        await loadDetections();
+    }
+
+    initialize();
+
+})();
+</script>

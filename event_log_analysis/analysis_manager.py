@@ -13,12 +13,21 @@ def current_timestamp():
     return datetime.now(timezone.utc).isoformat()
 
 
-def analyze_evidence(evidence_id, max_events=100000):
+def normalize_actor(actor):
+    """Return a valid audit actor while preserving backward compatibility."""
+    if not isinstance(actor, str) or not actor.strip():
+        return "SYSTEM"
+
+    return actor.strip()
+
+
+def analyze_evidence(evidence_id, max_events=100000, actor="SYSTEM"):
     """
     Verify registered evidence, parse its EVTX records,
     classify important events, and persist analysis results.
     """
 
+    actor = normalize_actor(actor)
     started_at = current_timestamp()
 
     # Retrieve evidence metadata.
@@ -43,8 +52,8 @@ def analyze_evidence(evidence_id, max_events=100000):
 
     evidence_path = Path(evidence["file_path"]).resolve()
 
-    # Verify evidence integrity before parsing.
-    verification = verify_evidence(evidence_id)
+    # Verify evidence integrity and record the authenticated actor.
+    verification = verify_evidence(evidence_id, actor=actor)
 
     if not verification.get("success"):
         return {
@@ -71,6 +80,7 @@ def analyze_evidence(evidence_id, max_events=100000):
             error=verification.get("message"),
             started_at=started_at,
             completed_at=completed_at,
+            actor=actor,
         )
 
     # Parse the original read-only EVTX evidence.
@@ -96,6 +106,7 @@ def analyze_evidence(evidence_id, max_events=100000):
             error=parsed.get("message", "EVTX parsing failed."),
             started_at=started_at,
             completed_at=completed_at,
+            actor=actor,
         )
 
     # Classify parsed Windows events.
@@ -118,6 +129,7 @@ def analyze_evidence(evidence_id, max_events=100000):
             error=detection.get("message", "Event classification failed."),
             started_at=started_at,
             completed_at=completed_at,
+            actor=actor,
         )
 
     # Store compact results without raw XML.
@@ -146,6 +158,7 @@ def analyze_evidence(evidence_id, max_events=100000):
         error=None,
         started_at=started_at,
         completed_at=completed_at,
+        actor=actor,
     )
 
 
@@ -163,9 +176,11 @@ def save_analysis(
     error,
     started_at,
     completed_at,
+    actor="SYSTEM",
 ):
     """Persist an event-log analysis and its audit record."""
 
+    actor = normalize_actor(actor)
     connection = get_connection()
 
     try:
@@ -199,7 +214,7 @@ def save_analysis(
             json.dumps(event_counts),
             json.dumps(analysis_results),
             error,
-            "SYSTEM",
+            actor,
             started_at,
             completed_at,
         ))
@@ -218,7 +233,7 @@ def save_analysis(
         """, (
             evidence_id,
             "EVENT_LOG_ANALYSIS",
-            "SYSTEM",
+            actor,
             (
                 f"Analysis ID: {analysis_id}; "
                 f"Status: {status}; "

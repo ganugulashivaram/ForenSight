@@ -1,971 +1,107 @@
 
-{% extends "base.html" %}
+{% extends "base.html" if current_slug in ["detection", "ioc"] else "module_existing_content.html" %}
 
 {% block title %}{{ module.title }} | ForenSight{% endblock %}
 
+{% block extra_head %}
+    {% if current_slug == "ioc" %}
+        <link rel="stylesheet"
+              href="{{ url_for('static', filename='css/ioc.css') }}">
+    {% endif %}
+{% endblock %}
+
+{% block page_scripts %}
+    {% if current_slug == "ioc" %}
+        <script src="{{ url_for('static', filename='js/ioc.js') }}"
+                defer></script>
+    {% endif %}
+{% endblock %}
+
 {% block content %}
 
-<style>
-    .evidence-section, .memory-section {
-        padding-top: 30px;
-    }
-
-    .evidence-panel {
-        background: var(--surface);
-        border: 1px solid var(--border);
-        border-radius: 10px;
-        padding: 24px;
-        margin-bottom: 24px;
-    }
-
-    .evidence-panel h2 {
-        font-family: var(--heading-font);
-        font-size: 20px;
-        margin: 8px 0;
-    }
-
-    .evidence-description {
-        color: var(--muted);
-        font-size: 13px;
-        margin-bottom: 20px;
-    }
-
-    .upload-area {
-        border: 2px dashed #38577f;
-        border-radius: 9px;
-        padding: 35px 20px;
-        text-align: center;
-        background: rgba(67, 136, 255, 0.04);
-    }
-
-    .upload-area input {
-        display: block;
-        width: 100%;
-        max-width: 420px;
-        margin: 18px auto;
-        color: var(--muted);
-    }
-
-    .upload-icon {
-        font-size: 32px;
-        color: var(--primary-light);
-    }
-
-    .evidence-button {
-        border: 0;
-        border-radius: 6px;
-        padding: 11px 17px;
-        background: var(--primary);
-        color: white;
-        font-size: 12px;
-        font-weight: 600;
-        cursor: pointer;
-        transition: 0.2s;
-    }
-
-    .evidence-button:hover {
-        background: #2c70e8;
-    }
-
-    .evidence-button:disabled {
-        opacity: 0.5;
-        cursor: not-allowed;
-    }
-
-    .evidence-button.secondary {
-        background: var(--surface-light);
-        border: 1px solid var(--border);
-    }
-
-    .evidence-button.secondary:hover {
-        border-color: var(--primary);
-    }
-
-    .evidence-button.history-button {
-        background: transparent;
-        border: 1px solid var(--border);
-        margin-left: 5px;
-    }
-
-    .evidence-message {
-        display: none;
-        padding: 12px 15px;
-        margin-top: 17px;
-        border-radius: 6px;
-        font-size: 12px;
-        overflow-wrap: anywhere;
-    }
-
-    .evidence-message.visible {
-        display: block;
-    }
-
-    .evidence-message.success {
-        background: rgba(52, 211, 153, 0.1);
-        border: 1px solid rgba(52, 211, 153, 0.4);
-        color: #6ee7b7;
-    }
-
-    .evidence-message.error {
-        background: rgba(248, 113, 113, 0.1);
-        border: 1px solid rgba(248, 113, 113, 0.4);
-        color: #fca5a5;
-    }
-
-    .evidence-message.info {
-        background: rgba(67, 136, 255, 0.1);
-        border: 1px solid rgba(67, 136, 255, 0.4);
-        color: #93c5fd;
-    }
-
-    .evidence-toolbar {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        flex-wrap: wrap;
-        gap: 15px;
-        margin-bottom: 18px;
-    }
-
-    .evidence-count {
-        color: var(--muted);
-        font-size: 12px;
-    }
-
-    .evidence-table-wrapper {
-        width: 100%;
-        overflow-x: auto;
-    }
-
-    .evidence-table {
-        width: 100%;
-        min-width: 850px;
-        border-collapse: collapse;
-        text-align: left;
-    }
-
-    .evidence-table th {
-        padding: 13px;
-        color: var(--muted);
-        background: #0c1422;
-        font-size: 10px;
-        letter-spacing: 0.7px;
-        text-transform: uppercase;
-        border-bottom: 1px solid var(--border);
-    }
-
-    .evidence-table td {
-        padding: 15px 13px;
-        border-bottom: 1px solid var(--border);
-        font-size: 12px;
-        vertical-align: top;
-    }
-
-    .evidence-table tr:last-child td {
-        border-bottom: 0;
-    }
-
-    .evidence-filename {
-        font-weight: 600;
-        color: var(--text);
-        overflow-wrap: anywhere;
-    }
-
-    .evidence-hash {
-        display: block;
-        max-width: 230px;
-        color: var(--muted);
-        font-family: Consolas, monospace;
-        font-size: 10px;
-        overflow-wrap: anywhere;
-    }
-
-    .integrity-label {
-        display: inline-block;
-        padding: 5px 8px;
-        border-radius: 4px;
-        font-size: 10px;
-        font-weight: 700;
-        background: rgba(148, 163, 184, 0.12);
-        color: #cbd5e1;
-    }
-
-    .integrity-label.verified {
-        background: rgba(52, 211, 153, 0.12);
-        color: #6ee7b7;
-    }
-
-    .integrity-label.compromised,
-    .integrity-label.missing {
-        background: rgba(248, 113, 113, 0.12);
-        color: #fca5a5;
-    }
-
-    .verify-button {
-        padding: 7px 10px;
-        font-size: 11px;
-    }
-
-    .empty-evidence {
-        padding: 35px 15px;
-        text-align: center;
-        color: var(--muted);
-        font-size: 13px;
-    }
-
-    .evidence-note {
-        margin-top: 15px;
-        color: var(--muted);
-        font-size: 11px;
-        line-height: 1.7;
-    }
-
-    .history-section[hidden] {
-        display: none;
-    }
-
-    .history-section {
-        padding-top: 5px;
-    }
-
-    .history-heading {
-        display: flex;
-        justify-content: space-between;
-        align-items: flex-start;
-        flex-wrap: wrap;
-        gap: 12px;
-        margin-bottom: 20px;
-    }
-
-    .history-subheading {
-        font-family: var(--heading-font);
-        font-size: 16px;
-        margin: 8px 0 15px;
-    }
-
-    .history-record {
-        color: var(--muted);
-        font-size: 12px;
-        margin-top: 6px;
-        overflow-wrap: anywhere;
-    }
-
-    .history-table {
-        width: 100%;
-        min-width: 700px;
-        border-collapse: collapse;
-        text-align: left;
-    }
-
-    .history-table th,
-    .memory-history-table th {
-        padding: 12px;
-        color: var(--muted);
-        background: #0c1422;
-        font-size: 10px;
-        letter-spacing: 0.6px;
-        text-transform: uppercase;
-        border-bottom: 1px solid var(--border);
-    }
-
-    .history-table td,
-    .memory-history-table td {
-        padding: 13px 12px;
-        border-bottom: 1px solid var(--border);
-        font-size: 12px;
-        vertical-align: top;
-        overflow-wrap: anywhere;
-    }
-
-    .history-table tr:last-child td,
-    .memory-history-table tr:last-child td {
-        border-bottom: 0;
-    }
-
-    .history-hash {
-        display: block;
-        min-width: 180px;
-        max-width: 280px;
-        font-family: Consolas, monospace;
-        font-size: 10px;
-        color: var(--muted);
-        overflow-wrap: anywhere;
-    }
-
-    .history-status {
-        color: var(--muted);
-        font-size: 12px;
-        padding: 18px 0;
-    }
-
-    .history-status.error {
-        color: #fca5a5;
-    }
-
-    .history-loading {
-        opacity: 0.7;
-    }
-
-    .memory-form-grid {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 18px;
-        margin-bottom: 20px;
-    }
-
-    .memory-field {
-        display: flex;
-        flex-direction: column;
-        gap: 8px;
-    }
-
-    .memory-field label {
-        color: var(--muted);
-        font-size: 11px;
-        font-weight: 700;
-        letter-spacing: 0.5px;
-        text-transform: uppercase;
-    }
-
-    .memory-field select {
-        width: 100%;
-        min-height: 43px;
-        padding: 10px 12px;
-        border: 1px solid var(--border);
-        border-radius: 6px;
-        background: #0c1422;
-        color: var(--text);
-        font-size: 12px;
-    }
-
-    .memory-field select:focus {
-        outline: 1px solid var(--primary);
-        border-color: var(--primary);
-    }
-
-    .memory-actions {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 12px;
-    }
-
-    .memory-message {
-        display: none;
-        padding: 13px 15px;
-        margin-top: 18px;
-        border-radius: 6px;
-        font-size: 12px;
-        line-height: 1.6;
-        overflow-wrap: anywhere;
-    }
-
-    .memory-message.visible {
-        display: block;
-    }
-
-    .memory-message.info {
-        color: #93c5fd;
-        background: rgba(67, 136, 255, 0.1);
-        border: 1px solid rgba(67, 136, 255, 0.4);
-    }
-
-    .memory-message.success {
-        color: #6ee7b7;
-        background: rgba(52, 211, 153, 0.1);
-        border: 1px solid rgba(52, 211, 153, 0.4);
-    }
-
-    .memory-message.error {
-        color: #fca5a5;
-        background: rgba(248, 113, 113, 0.1);
-        border: 1px solid rgba(248, 113, 113, 0.4);
-    }
-
-    .memory-warning {
-        padding: 13px 15px;
-        margin-top: 18px;
-        border: 1px solid rgba(245, 158, 11, 0.35);
-        border-radius: 6px;
-        background: rgba(245, 158, 11, 0.07);
-        color: #fcd34d;
-        font-size: 11px;
-        line-height: 1.7;
-    }
-
-    .memory-result {
-        margin-top: 22px;
-    }
-
-    .memory-result[hidden] {
-        display: none;
-    }
-
-    .memory-result-heading {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        flex-wrap: wrap;
-        gap: 12px;
-        margin-bottom: 12px;
-    }
-
-    .memory-result-heading h3 {
-        font-family: var(--heading-font);
-        font-size: 16px;
-        margin: 0;
-    }
-
-    .memory-output {
-        width: 100%;
-        max-height: 520px;
-        overflow: auto;
-        padding: 17px;
-        border: 1px solid var(--border);
-        border-radius: 7px;
-        background: #080e18;
-        color: #cbd5e1;
-        font-family: Consolas, "Courier New", monospace;
-        font-size: 11px;
-        line-height: 1.7;
-        white-space: pre-wrap;
-        overflow-wrap: anywhere;
-    }
-
-    .memory-output.error-output {
-        color: #fca5a5;
-    }
-
-    .memory-meta {
-        display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 12px;
-        margin: 15px 0;
-    }
-
-    .memory-meta-item {
-        padding: 12px;
-        border: 1px solid var(--border);
-        border-radius: 6px;
-        background: rgba(255, 255, 255, 0.02);
-        min-width: 0;
-    }
-
-    .memory-meta-label {
-        display: block;
-        color: var(--muted);
-        font-size: 9px;
-        text-transform: uppercase;
-        letter-spacing: 0.6px;
-        margin-bottom: 6px;
-    }
-
-    .memory-meta-value {
-        display: block;
-        color: var(--text);
-        font-size: 12px;
-        font-weight: 600;
-        overflow-wrap: anywhere;
-    }
-
-    .memory-status {
-        display: inline-block;
-        padding: 5px 8px;
-        border-radius: 4px;
-        background: rgba(148, 163, 184, 0.12);
-        color: #cbd5e1;
-        font-size: 10px;
-        font-weight: 700;
-    }
-
-    .memory-status.completed {
-        color: #6ee7b7;
-        background: rgba(52, 211, 153, 0.12);
-    }
-
-    .memory-status.failed,
-    .memory-status.error,
-    .memory-status.timeout,
-    .memory-status.compromised {
-        color: #fca5a5;
-        background: rgba(248, 113, 113, 0.12);
-    }
-
-    .memory-history-table {
-        width: 100%;
-        min-width: 700px;
-        border-collapse: collapse;
-        text-align: left;
-    }
-
-    .memory-view-button {
-        padding: 7px 10px;
-        font-size: 10px;
-    }
-
-    @media (max-width: 700px) {
-        .memory-form-grid,
-        .memory-meta {
-            grid-template-columns: 1fr;
-        }
-    }
-
-    @media (max-width: 600px) {
-        .evidence-panel {
-            padding: 17px;
-        }
-
-        .upload-area {
-            padding: 25px 12px;
-        }
-    }
-</style>
+{% if current_slug == "detection" or current_slug == "ioc" %}
 
 <div class="workspace">
 
     <aside class="sidebar">
-        <div class="sidebar-heading">INVESTIGATION WORKSPACE</div>
+
+        <div class="sidebar-heading">
+            INVESTIGATION WORKSPACE
+        </div>
 
         <a href="{{ url_for('home') }}" class="sidebar-link">
             <span>⌂</span> Dashboard
         </a>
 
-        <div class="sidebar-heading">FORENSIC MODULES</div>
+        <div class="sidebar-heading">
+            FORENSIC MODULES
+        </div>
 
         {% for slug, item in modules.items() %}
+
         <a href="{{ url_for('module_page', slug=slug) }}"
            class="sidebar-link {% if slug == current_slug %}active{% endif %}">
+
             <span>◈</span>
             {{ item.title }}
+
         </a>
+
         {% endfor %}
+
     </aside>
 
     <main class="workspace-main">
 
         <div class="breadcrumb">
+
             <a href="{{ url_for('home') }}">Home</a>
             <span>/</span>
             <span>{{ module.title }}</span>
+
         </div>
 
         <section class="module-header">
-            <span class="section-label">FORENSIGHT MODULE</span>
+
+            <span class="section-label">
+                FORENSIGHT MODULE
+            </span>
+
             <h1>{{ module.title }}</h1>
+
             <p>{{ module.description }}</p>
 
             <div class="module-status">
                 <span class="status-dot"></span>
 
-                {% if current_slug == "evidence" %}
-                    Evidence management backend connected
-                {% elif current_slug == "memory" %}
-                    Volatility 3 analysis engine connected
-                {% elif current_slug == "event-logs" %}
-                    Windows Event Log analysis engine connected
-                {% elif current_slug == "network" %}
-                    Network packet analysis engine connected
-                {% elif current_slug == "results" %}
-                    Unified forensic analysis results connected
-                {% elif current_slug == "timeline" %}
-                    Forensic timeline analysis connected
-                {% elif current_slug == "cases" %}
-                    Case management API connected
-                {% elif current_slug == "reports" %}
-                    Forensic report generation API connected
+                {% if current_slug == "ioc" %}
+                    IOC management engine connected
                 {% else %}
-                    Frontend workspace initialized
+                    Threat detection engine connected
                 {% endif %}
+
             </div>
+
         </section>
 
-        {% if current_slug == "evidence" %}
+        {% if current_slug == "detection" %}
 
-        <section class="evidence-section">
+            {% include "threat_detection.html" %}
 
-            <div class="evidence-panel">
-                <span class="section-label">EVIDENCE ACQUISITION</span>
-                <h2>Upload Digital Evidence</h2>
+        {% elif current_slug == "ioc" %}
 
-                <p class="evidence-description">
-                    Upload a forensic evidence file. ForenSight will store
-                    the file, calculate its SHA-256 hash and register
-                    its metadata in the evidence database.
-                </p>
-
-                <form id="evidenceUploadForm">
-                    <div class="upload-area">
-                        <div class="upload-icon">⇧</div>
-                        <h3>Select Evidence File</h3>
-
-                        <p class="evidence-description">
-                            Select a memory dump, EVTX file, network capture
-                            or another digital evidence file.
-                        </p>
-
-                        <input type="file" id="evidenceFile" name="file" required>
-
-                        <button type="submit"
-                                class="evidence-button"
-                                id="uploadEvidenceButton">
-                            Upload and Register Evidence
-                        </button>
-
-                        <p class="evidence-note">
-                            Maximum upload size: 2 GB.
-                            Original files are stored in the evidence storage directory.
-                        </p>
-                    </div>
-                </form>
-
-                <div id="uploadMessage"
-                     class="evidence-message"
-                     role="status"
-                     aria-live="polite"></div>
-            </div>
-
-            <div class="evidence-panel">
-                <div class="evidence-toolbar">
-                    <div>
-                        <span class="section-label">REGISTERED EVIDENCE</span>
-                        <h2>Evidence Repository</h2>
-                        <span class="evidence-count" id="evidenceCount">
-                            Loading evidence records...
-                        </span>
-                    </div>
-
-                    <button type="button"
-                            class="evidence-button secondary"
-                            id="refreshEvidenceButton">
-                        Refresh Records
-                    </button>
-                </div>
-
-                <div class="evidence-table-wrapper">
-                    <table class="evidence-table">
-                        <thead>
-                            <tr>
-                                <th>ID</th>
-                                <th>Filename</th>
-                                <th>Size</th>
-                                <th>SHA-256 Hash</th>
-                                <th>Uploaded At</th>
-                                <th>Integrity</th>
-                                <th>Action</th>
-                            </tr>
-                        </thead>
-
-                        <tbody id="evidenceTableBody">
-                            <tr>
-                                <td colspan="7" class="empty-evidence">
-                                    Loading evidence records...
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-
-                <p class="evidence-note">
-                    Integrity verification compares the current file hash
-                    with the SHA-256 hash recorded during registration.
-                    A matching hash confirms that the stored file content
-                    has not changed since that baseline was recorded.
-                </p>
-            </div>
-
-            <section class="history-section" id="evidenceHistorySection" hidden>
-                <div class="evidence-panel">
-                    <div class="history-heading">
-                        <div>
-                            <span class="section-label">EVIDENCE HISTORY</span>
-                            <h2>Chain of Custody Activity</h2>
-                            <p class="history-record" id="historyEvidenceName">
-                                Select an evidence record to view its history.
-                            </p>
-                        </div>
-
-                        <button type="button"
-                                class="evidence-button secondary"
-                                id="closeHistoryButton">
-                            Close History
-                        </button>
-                    </div>
-
-                    <div class="history-block">
-                        <span class="section-label">INTEGRITY RECORDS</span>
-                        <h3 class="history-subheading">Verification History</h3>
-
-                        <div class="evidence-table-wrapper">
-                            <table class="history-table">
-                                <thead>
-                                    <tr>
-                                        <th>ID</th>
-                                        <th>Result</th>
-                                        <th>Actor</th>
-                                        <th>Original SHA-256</th>
-                                        <th>Current SHA-256</th>
-                                        <th>Verified At</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="verificationHistoryBody">
-                                    <tr>
-                                        <td colspan="6" class="empty-evidence">
-                                            Select an evidence record to load history.
-                                        </td>
-                                    </tr>
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-
-                    <div class="history-block" style="margin-top: 30px;">
-                        <span class="section-label">ACTIVITY RECORDS</span>
-                        <h3 class="history-subheading">Audit Trail</h3>
-
-                        <div class="evidence-table-wrapper">
-                            <table class="history-table">
-                                <thead>
-                                    <tr>
-                                        <th>ID</th>
-                                        <th>Action</th>
-                                        <th>Actor</th>
-                                        <th>Details</th>
-                                        <th>Timestamp</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="auditHistoryBody">
-                                    <tr>
-                                        <td colspan="5" class="empty-evidence">
-                                            Select an evidence record to load audit activity.
-                                        </td>
-                                    </tr>
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-
-                    <p class="evidence-note">
-                        These records are application-level audit history.
-                        The actor is SYSTEM until investigator authentication is implemented.
-                        This history is not a tamper-proof legal chain of custody.
-                    </p>
-                </div>
-            </section>
-        </section>
-
-        {% elif current_slug == "memory" %}
-
-        <section class="memory-section">
-            <div class="evidence-panel">
-                <span class="section-label">MEMORY ACQUISITION</span>
-                <h2>Analyze Memory Evidence</h2>
-
-                <p class="evidence-description">
-                    Select a registered memory image and run an approved
-                    Volatility 3 plugin. ForenSight verifies the evidence
-                    hash before starting analysis.
-                </p>
-
-                <form id="memoryAnalysisForm">
-                    <div class="memory-form-grid">
-                        <div class="memory-field">
-                            <label for="memoryEvidenceSelect">
-                                Registered Memory Evidence
-                            </label>
-                            <select id="memoryEvidenceSelect" required>
-                                <option value="">Loading evidence...</option>
-                            </select>
-                        </div>
-
-                        <div class="memory-field">
-                            <label for="memoryPluginSelect">
-                                Volatility Plugin
-                            </label>
-                            <select id="memoryPluginSelect" required>
-                                <option value="">Loading plugins...</option>
-                            </select>
-                        </div>
-                    </div>
-
-                    <div class="memory-actions">
-                        <button type="submit"
-                                class="evidence-button"
-                                id="runMemoryAnalysisButton">
-                            Run Memory Analysis
-                        </button>
-
-                        <button type="button"
-                                class="evidence-button secondary"
-                                id="refreshMemoryButton">
-                            Refresh
-                        </button>
-                    </div>
-                </form>
-
-                <div id="memoryAnalysisMessage"
-                     class="memory-message"
-                     role="status"
-                     aria-live="polite"></div>
-
-                <div class="memory-warning">
-                    <strong>Forensic note:</strong>
-                    A plugin failure does not mean that no artifacts exist.
-                    Plugin compatibility depends on the operating system
-                    and memory image. The current cridex.vmem sample is
-                    Windows XP SP3, and Volatility NetScan does not support
-                    this OS version. The VMEM file also has no accompanying
-                    VMSS/VMSN metadata file.
-                </div>
-
-                <section class="memory-result" id="memoryResultSection" hidden>
-                    <div class="memory-result-heading">
-                        <h3>Analysis Result</h3>
-                        <span id="memoryResultStatus" class="memory-status">
-                            PENDING
-                        </span>
-                    </div>
-
-                    <div class="memory-meta">
-                        <div class="memory-meta-item">
-                            <span class="memory-meta-label">Analysis ID</span>
-                            <span class="memory-meta-value" id="memoryResultId">—</span>
-                        </div>
-                        <div class="memory-meta-item">
-                            <span class="memory-meta-label">Evidence</span>
-                            <span class="memory-meta-value" id="memoryResultEvidence">—</span>
-                        </div>
-                        <div class="memory-meta-item">
-                            <span class="memory-meta-label">Plugin</span>
-                            <span class="memory-meta-value" id="memoryResultPlugin">—</span>
-                        </div>
-                    </div>
-
-                    <h3 class="history-subheading">Plugin Output</h3>
-                    <pre class="memory-output" id="memoryResultOutput">No output available.</pre>
-
-                    <div id="memoryErrorContainer" hidden>
-                        <h3 class="history-subheading">Warnings and Errors</h3>
-                        <pre class="memory-output error-output" id="memoryResultError"></pre>
-                    </div>
-                </section>
-            </div>
-
-            <div class="evidence-panel">
-                <div class="evidence-toolbar">
-                    <div>
-                        <span class="section-label">ANALYSIS RECORDS</span>
-                        <h2>Memory Analysis History</h2>
-                        <span class="evidence-count" id="memoryHistoryCount">
-                            Loading analysis history...
-                        </span>
-                    </div>
-
-                    <button type="button"
-                            class="evidence-button secondary"
-                            id="refreshMemoryHistoryButton">
-                        Refresh History
-                    </button>
-                </div>
-
-                <div class="evidence-table-wrapper">
-                    <table class="memory-history-table">
-                        <thead>
-                            <tr>
-                                <th>Analysis ID</th>
-                                <th>Evidence ID</th>
-                                <th>Plugin</th>
-                                <th>Status</th>
-                                <th>Started At</th>
-                                <th>Completed At</th>
-                                <th>Action</th>
-                            </tr>
-                        </thead>
-                        <tbody id="memoryHistoryBody">
-                            <tr>
-                                <td colspan="7" class="empty-evidence">
-                                    Loading memory analysis history...
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-
-                <p class="evidence-note">
-                    Analysis records are stored in the database.
-                    Select View to retrieve a saved result and its output.
-                    Analysis activity is also recorded in the evidence audit trail.
-                </p>
-            </div>
-        </section>
-
-        {% elif current_slug == "event-logs" %}
-
-        {% include "event_logs.html" %}
-
-        {% elif current_slug == "network" %}
-
-        {% include "network.html" %}
-
-        {% elif current_slug == "results" %}
-
-        {% include "results.html" %}
-
-        {% elif current_slug == "timeline" %}
-
-        {% include "timeline.html" %}
-
-        {% elif current_slug == "cases" %}
-
-        {% include "cases.html" %}
-
-        {% elif current_slug == "reports" %}
-
-        {% include "reports.html" %}
-
-        {% else %}
-
-        <section class="operation-section">
-            <div class="operation-heading">
-                <div>
-                    <span class="section-label">AVAILABLE OPERATIONS</span>
-                    <h2>Module Operations</h2>
-                </div>
-
-                <span class="operation-count">
-                    {{ module.features|length }} Operations
-                </span>
-            </div>
-
-            <div class="operation-grid">
-                {% for feature in module.features %}
-                <article class="operation-card">
-                    <span class="operation-icon">◇</span>
-                    <h3>{{ feature }}</h3>
-                    <p>
-                        This operation will be implemented
-                        and connected to the forensic analysis engine.
-                    </p>
-                    <span class="operation-status">Planned</span>
-                </article>
-                {% endfor %}
-            </div>
-        </section>
-
-        <section class="notice-panel">
-            <div class="notice-icon">i</div>
-            <div>
-                <h3>Development workspace</h3>
-                <p>
-                    This module is under development.
-                    Its backend processing and forensic analysis
-                    features will be implemented in later stages.
-                </p>
-            </div>
-        </section>
+            {% include "ioc.html" %}
 
         {% endif %}
 
     </main>
+
 </div>
+
+{% else %}
+
+{{ super() }}
+
+{% endif %}
 
 {% endblock %}

@@ -1,10 +1,23 @@
 
 import os
-from flask import Flask, render_template, abort, request, jsonify
 import json
+from datetime import datetime, timezone
+
+from flask import (
+    Flask,
+    render_template,
+    abort,
+    request,
+    jsonify,
+    redirect,
+    url_for,
+)
+from flask_login import current_user
+from flask_wtf.csrf import CSRFProtect
 
 from database import get_connection
 from evidence_manager import register_evidence, verify_evidence
+from authorization import can_access_evidence, require_role
 
 from memory_forensics.analyzer import ALLOWED_PLUGINS
 from memory_forensics.analysis_manager import analyze_evidence
@@ -16,15 +29,13 @@ from event_log_analysis.analysis_manager import (
 from network_forensics.analysis_manager import (
     analyze_evidence as analyze_network
 )
+
 from timeline_analysis.routes import timeline_bp
 from threat_detection.engine import run_detection
 from case_management.routes import cases_bp
 from forensic_reports.routes import reports_bp
-from flask import redirect, url_for
-from flask_login import current_user
-from flask_wtf.csrf import CSRFProtect
-
 from auth import initialize_auth
+from ioc.routes import ioc_bp
 
 
 app = Flask(__name__)
@@ -54,16 +65,17 @@ initialize_auth(app)
 app.register_blueprint(cases_bp)
 app.register_blueprint(timeline_bp)
 app.register_blueprint(reports_bp)
+app.register_blueprint(ioc_bp)
 
 
 @app.before_request
 def require_authentication():
 
     if request.endpoint in (
-    "static",
-    "auth.login",
-    "auth.register",
-):
+        "static",
+        "auth.login",
+        "auth.register",
+    ):
         return None
 
     if not current_user.is_authenticated:
@@ -172,16 +184,17 @@ MODULES = {
         ]
     },
     "ioc": {
-        "title": "IOC Extraction",
-        "subtitle": "Extract indicators from forensic artifacts.",
+        "title": "IOC Management",
+        "subtitle": "Register and track indicators of compromise.",
         "icon": "scan-search",
-        "description": "Identify IP addresses, domains, URLs and file hashes in available forensic evidence.",
+        "description": "Manually register, normalize, search and track IP addresses, domains, URLs and file hashes across investigation cases.",
         "features": [
-            "Extract IP addresses",
-            "Identify domains and URLs",
-            "Extract file hashes",
-            "Remove duplicate indicators",
-            "Export extracted indicators"
+            "Register IP addresses, domains, URLs and file hashes",
+            "Normalize indicator values",
+            "Prevent duplicate indicators within a case",
+            "Filter indicators by type, severity and status",
+            "Track investigation status and confidence",
+            "Export indicator records as CSV"
         ]
     },
     "cases": {
@@ -213,6 +226,61 @@ MODULES = {
 }
 
 
+# --------------------------------------------------
+# SHARED AUTHORIZATION HELPERS
+# --------------------------------------------------
+
+def evidence_is_accessible(connection, evidence_id):
+    """
+    Return True only when the authenticated user can access
+    the evidence and every case linked to it.
+    """
+    return can_access_evidence(connection, evidence_id)
+
+
+def validate_requested_evidence(connection, evidence_id):
+    """
+    Validate that evidence exists and is accessible.
+    Returns True or False without disclosing inaccessible records.
+    """
+    if not evidence_is_accessible(connection, evidence_id):
+        return False
+
+    return True
+
+
+def filter_accessible_analysis_records(connection, records):
+    """
+    Remove analysis records whose evidence is not accessible
+    to the authenticated user.
+    """
+    return [
+        dict(record)
+        for record in records
+        if evidence_is_accessible(connection, record["evidence_id"])
+    ]
+
+
+def parse_positive_evidence_id(value):
+    """
+    Parse an evidence ID supplied as a query parameter.
+    Returns an integer or None.
+    """
+    try:
+        parsed = int(value)
+    except (TypeError, ValueError):
+        return None
+
+    if parsed <= 0:
+        return None
+
+    return parsed
+
+
+# --------------------------------------------------
+# PAGE ROUTES
+# --------------------------------------------------
+
 @app.route("/")
 def home():
     return render_template("home.html", modules=MODULES)
@@ -237,8 +305,51 @@ def module_page(slug):
 # EVIDENCE MANAGEMENT APIs
 # --------------------------------------------------
 
+@app.route("/api/evidence/upload-cases", methods=["GET"])
+@require_role("ADMIN", "INVESTIGATOR")
+def get_evidence_upload_cases():
+
+    connection = get_connection()
+
+    try:
+        role = str(current_user.role).strip().upper()
+
+        if role == "ADMIN":
+            records = connection.execute("""
+                SELECT id, case_number, title, status
+                FROM cases
+                ORDER BY id DESC
+            """).fetchall()
+
+        else:
+            records = connection.execute("""
+                SELECT
+                    c.id,
+                    c.case_number,
+                    c.title,
+                    c.status
+                FROM cases c
+                INNER JOIN case_memberships cm
+                    ON cm.case_id = c.id
+                WHERE cm.user_id = ?
+                  AND UPPER(c.status) IN ('OPEN', 'IN_PROGRESS')
+                ORDER BY c.id DESC
+            """, (int(current_user.id),)).fetchall()
+
+        return jsonify({
+            "success": True,
+            "count": len(records),
+            "cases": [dict(record) for record in records]
+        }), 200
+
+    finally:
+        connection.close()
+
+
 @app.route("/api/evidence", methods=["POST"])
+@require_role("ADMIN", "INVESTIGATOR")
 def upload_evidence():
+
     uploaded_file = request.files.get("file")
 
     if uploaded_file is None:
@@ -248,13 +359,25 @@ def upload_evidence():
         }), 400
 
     try:
-        evidence = register_evidence(uploaded_file)
+        evidence = register_evidence(
+            uploaded_file=uploaded_file,
+            actor=current_user.username,
+            user_id=current_user.id,
+            user_role=current_user.role,
+            case_id=request.form.get("case_id"),
+        )
 
         return jsonify({
             "success": True,
             "message": "Evidence uploaded and registered successfully.",
             "evidence": evidence
         }), 201
+
+    except PermissionError as error:
+        return jsonify({
+            "success": False,
+            "error": str(error)
+        }), 403
 
     except ValueError as error:
         return jsonify({
@@ -272,7 +395,9 @@ def upload_evidence():
 
 
 @app.route("/api/evidence", methods=["GET"])
+@require_role("ADMIN", "INVESTIGATOR", "AUDITOR")
 def get_evidence():
+
     connection = get_connection()
 
     try:
@@ -306,10 +431,16 @@ def get_evidence():
             ORDER BY e.id DESC
         """).fetchall()
 
+        accessible_records = [
+            dict(record)
+            for record in records
+            if evidence_is_accessible(connection, record["id"])
+        ]
+
         return jsonify({
             "success": True,
-            "count": len(records),
-            "evidence": [dict(record) for record in records]
+            "count": len(accessible_records),
+            "evidence": accessible_records
         }), 200
 
     finally:
@@ -317,9 +448,26 @@ def get_evidence():
 
 
 @app.route("/api/evidence/<int:evidence_id>/verify", methods=["POST"])
+@require_role("ADMIN", "INVESTIGATOR")
 def verify_evidence_api(evidence_id):
+
+    connection = get_connection()
+
     try:
-        result = verify_evidence(evidence_id)
+        if not validate_requested_evidence(connection, evidence_id):
+            return jsonify({
+                "success": False,
+                "error": "Evidence record not found."
+            }), 404
+
+    finally:
+        connection.close()
+
+    try:
+        result = verify_evidence(
+            evidence_id,
+            actor=current_user.username,
+        )
 
         if not result["success"]:
             return jsonify(result), 404
@@ -339,15 +487,13 @@ def verify_evidence_api(evidence_id):
     "/api/evidence/<int:evidence_id>/verifications",
     methods=["GET"]
 )
+@require_role("ADMIN", "INVESTIGATOR", "AUDITOR")
 def get_evidence_verifications(evidence_id):
+
     connection = get_connection()
 
     try:
-        evidence = connection.execute("""
-            SELECT id FROM evidence WHERE id = ?
-        """, (evidence_id,)).fetchone()
-
-        if evidence is None:
+        if not validate_requested_evidence(connection, evidence_id):
             return jsonify({
                 "success": False,
                 "error": "Evidence record not found."
@@ -383,15 +529,13 @@ def get_evidence_verifications(evidence_id):
     "/api/evidence/<int:evidence_id>/audit",
     methods=["GET"]
 )
+@require_role("ADMIN", "INVESTIGATOR", "AUDITOR")
 def get_evidence_audit(evidence_id):
+
     connection = get_connection()
 
     try:
-        evidence = connection.execute("""
-            SELECT id FROM evidence WHERE id = ?
-        """, (evidence_id,)).fetchone()
-
-        if evidence is None:
+        if not validate_requested_evidence(connection, evidence_id):
             return jsonify({
                 "success": False,
                 "error": "Evidence record not found."
@@ -426,6 +570,7 @@ def get_evidence_audit(evidence_id):
 # --------------------------------------------------
 
 @app.route("/api/memory/plugins", methods=["GET"])
+@require_role("ADMIN", "INVESTIGATOR", "AUDITOR")
 def get_memory_plugins():
     return jsonify({
         "success": True,
@@ -435,7 +580,9 @@ def get_memory_plugins():
 
 
 @app.route("/api/memory/analyze", methods=["POST"])
+@require_role("ADMIN", "INVESTIGATOR")
 def run_memory_analysis():
+
     data = request.get_json(silent=True)
 
     if not isinstance(data, dict):
@@ -467,11 +614,23 @@ def run_memory_analysis():
             "error": "Timeout must be an integer between 1 and 600 seconds."
         }), 400
 
+    connection = get_connection()
+
+    try:
+        if not validate_requested_evidence(connection, evidence_id):
+            return jsonify({
+                "success": False,
+                "error": "Evidence record not found."
+            }), 404
+    finally:
+        connection.close()
+
     try:
         result = analyze_evidence(
             evidence_id=evidence_id,
             plugin=plugin,
-            timeout=timeout
+            timeout=timeout,
+            actor=current_user.username
         )
 
         if result.get("status") in ("NOT_FOUND", "MISSING"):
@@ -492,31 +651,26 @@ def run_memory_analysis():
 
 
 @app.route("/api/memory/analyses", methods=["GET"])
+@require_role("ADMIN", "INVESTIGATOR", "AUDITOR")
 def get_memory_analyses():
-    evidence_id = request.args.get("evidence_id")
+
+    requested_evidence_id = request.args.get("evidence_id")
     connection = get_connection()
 
     try:
-        if evidence_id is not None:
-            try:
-                evidence_id = int(evidence_id)
-            except ValueError:
+        if requested_evidence_id is not None:
+
+            evidence_id = parse_positive_evidence_id(
+                requested_evidence_id
+            )
+
+            if evidence_id is None:
                 return jsonify({
                     "success": False,
-                    "error": "evidence_id must be an integer."
+                    "error": "evidence_id must be a positive integer."
                 }), 400
 
-            if evidence_id <= 0:
-                return jsonify({
-                    "success": False,
-                    "error": "evidence_id must be positive."
-                }), 400
-
-            evidence = connection.execute("""
-                SELECT id FROM evidence WHERE id = ?
-            """, (evidence_id,)).fetchone()
-
-            if evidence is None:
+            if not validate_requested_evidence(connection, evidence_id):
                 return jsonify({
                     "success": False,
                     "error": "Evidence record not found."
@@ -552,10 +706,15 @@ def get_memory_analyses():
                 ORDER BY id DESC
             """).fetchall()
 
+        accessible_records = filter_accessible_analysis_records(
+            connection,
+            records
+        )
+
         return jsonify({
             "success": True,
-            "count": len(records),
-            "analyses": [dict(record) for record in records]
+            "count": len(accessible_records),
+            "analyses": accessible_records
         }), 200
 
     finally:
@@ -563,7 +722,9 @@ def get_memory_analyses():
 
 
 @app.route("/api/memory/analyses/<int:analysis_id>", methods=["GET"])
+@require_role("ADMIN", "INVESTIGATOR", "AUDITOR")
 def get_memory_analysis(analysis_id):
+
     connection = get_connection()
 
     try:
@@ -591,6 +752,12 @@ def get_memory_analysis(analysis_id):
                 "error": "Memory analysis record not found."
             }), 404
 
+        if not evidence_is_accessible(connection, record["evidence_id"]):
+            return jsonify({
+                "success": False,
+                "error": "Memory analysis record not found."
+            }), 404
+
         return jsonify({
             "success": True,
             "analysis": dict(record)
@@ -605,7 +772,9 @@ def get_memory_analysis(analysis_id):
 # --------------------------------------------------
 
 @app.route("/api/event-logs/analyze", methods=["POST"])
+@require_role("ADMIN", "INVESTIGATOR")
 def run_event_log_analysis():
+
     data = request.get_json(silent=True)
 
     if not isinstance(data, dict):
@@ -629,10 +798,22 @@ def run_event_log_analysis():
             "error": "max_events must be between 1 and 100000."
         }), 400
 
+    connection = get_connection()
+
+    try:
+        if not validate_requested_evidence(connection, evidence_id):
+            return jsonify({
+                "success": False,
+                "error": "Evidence record not found."
+            }), 404
+    finally:
+        connection.close()
+
     try:
         result = analyze_event_logs(
             evidence_id=evidence_id,
-            max_events=max_events
+            max_events=max_events,
+            actor=current_user.username
         )
 
         if result.get("status") in ("NOT_FOUND", "MISSING"):
@@ -653,31 +834,26 @@ def run_event_log_analysis():
 
 
 @app.route("/api/event-logs/analyses", methods=["GET"])
+@require_role("ADMIN", "INVESTIGATOR", "AUDITOR")
 def get_event_log_analyses():
-    evidence_id = request.args.get("evidence_id")
+
+    requested_evidence_id = request.args.get("evidence_id")
     connection = get_connection()
 
     try:
-        if evidence_id is not None:
-            try:
-                evidence_id = int(evidence_id)
-            except ValueError:
+        if requested_evidence_id is not None:
+
+            evidence_id = parse_positive_evidence_id(
+                requested_evidence_id
+            )
+
+            if evidence_id is None:
                 return jsonify({
                     "success": False,
-                    "error": "evidence_id must be an integer."
+                    "error": "evidence_id must be a positive integer."
                 }), 400
 
-            if evidence_id <= 0:
-                return jsonify({
-                    "success": False,
-                    "error": "evidence_id must be positive."
-                }), 400
-
-            evidence = connection.execute("""
-                SELECT id FROM evidence WHERE id = ?
-            """, (evidence_id,)).fetchone()
-
-            if evidence is None:
+            if not validate_requested_evidence(connection, evidence_id):
                 return jsonify({
                     "success": False,
                     "error": "Evidence record not found."
@@ -725,10 +901,15 @@ def get_event_log_analyses():
                 ORDER BY a.id DESC
             """).fetchall()
 
+        accessible_records = filter_accessible_analysis_records(
+            connection,
+            records
+        )
+
         return jsonify({
             "success": True,
-            "count": len(records),
-            "analyses": [dict(record) for record in records]
+            "count": len(accessible_records),
+            "analyses": accessible_records
         }), 200
 
     finally:
@@ -739,7 +920,9 @@ def get_event_log_analyses():
     "/api/event-logs/analyses/<int:analysis_id>",
     methods=["GET"]
 )
+@require_role("ADMIN", "INVESTIGATOR", "AUDITOR")
 def get_event_log_analysis(analysis_id):
+
     connection = get_connection()
 
     try:
@@ -768,6 +951,12 @@ def get_event_log_analysis(analysis_id):
         """, (analysis_id,)).fetchone()
 
         if record is None:
+            return jsonify({
+                "success": False,
+                "error": "Event log analysis record not found."
+            }), 404
+
+        if not evidence_is_accessible(connection, record["evidence_id"]):
             return jsonify({
                 "success": False,
                 "error": "Event log analysis record not found."
@@ -805,7 +994,9 @@ def get_event_log_analysis(analysis_id):
 # --------------------------------------------------
 
 @app.route("/api/network/analyze", methods=["POST"])
+@require_role("ADMIN", "INVESTIGATOR")
 def run_network_analysis():
+
     data = request.get_json(silent=True)
 
     if not isinstance(data, dict):
@@ -829,10 +1020,22 @@ def run_network_analysis():
             "error": "max_packets must be between 1 and 1000000."
         }), 400
 
+    connection = get_connection()
+
+    try:
+        if not validate_requested_evidence(connection, evidence_id):
+            return jsonify({
+                "success": False,
+                "error": "Evidence record not found."
+            }), 404
+    finally:
+        connection.close()
+
     try:
         result = analyze_network(
             evidence_id=evidence_id,
-            max_packets=max_packets
+            max_packets=max_packets,
+            actor=current_user.username
         )
 
         status = result.get("status")
@@ -867,31 +1070,26 @@ def run_network_analysis():
 
 
 @app.route("/api/network/analyses", methods=["GET"])
+@require_role("ADMIN", "INVESTIGATOR", "AUDITOR")
 def get_network_analyses():
-    evidence_id = request.args.get("evidence_id")
+
+    requested_evidence_id = request.args.get("evidence_id")
     connection = get_connection()
 
     try:
-        if evidence_id is not None:
-            try:
-                evidence_id = int(evidence_id)
-            except ValueError:
+        if requested_evidence_id is not None:
+
+            evidence_id = parse_positive_evidence_id(
+                requested_evidence_id
+            )
+
+            if evidence_id is None:
                 return jsonify({
                     "success": False,
-                    "error": "evidence_id must be an integer."
+                    "error": "evidence_id must be a positive integer."
                 }), 400
 
-            if evidence_id <= 0:
-                return jsonify({
-                    "success": False,
-                    "error": "evidence_id must be positive."
-                }), 400
-
-            evidence = connection.execute("""
-                SELECT id FROM evidence WHERE id = ?
-            """, (evidence_id,)).fetchone()
-
-            if evidence is None:
+            if not validate_requested_evidence(connection, evidence_id):
                 return jsonify({
                     "success": False,
                     "error": "Evidence record not found."
@@ -939,10 +1137,15 @@ def get_network_analyses():
                 ORDER BY a.id DESC
             """).fetchall()
 
+        accessible_records = filter_accessible_analysis_records(
+            connection,
+            records
+        )
+
         return jsonify({
             "success": True,
-            "count": len(records),
-            "analyses": [dict(record) for record in records]
+            "count": len(accessible_records),
+            "analyses": accessible_records
         }), 200
 
     finally:
@@ -953,7 +1156,9 @@ def get_network_analyses():
     "/api/network/analyses/<int:analysis_id>",
     methods=["GET"]
 )
+@require_role("ADMIN", "INVESTIGATOR", "AUDITOR")
 def get_network_analysis(analysis_id):
+
     connection = get_connection()
 
     try:
@@ -984,6 +1189,12 @@ def get_network_analysis(analysis_id):
         """, (analysis_id,)).fetchone()
 
         if record is None:
+            return jsonify({
+                "success": False,
+                "error": "Network analysis record not found."
+            }), 404
+
+        if not evidence_is_accessible(connection, record["evidence_id"]):
             return jsonify({
                 "success": False,
                 "error": "Network analysis record not found."
@@ -1024,7 +1235,9 @@ def get_network_analysis(analysis_id):
 # --------------------------------------------------
 
 @app.route("/api/threat-detection/run", methods=["POST"])
+@require_role("ADMIN", "INVESTIGATOR")
 def run_threat_detection():
+
     data = request.get_json(silent=True)
 
     if data is None:
@@ -1037,6 +1250,7 @@ def run_threat_detection():
         }), 400
 
     evidence_id = data.get("evidence_id")
+    role = str(current_user.role).strip().upper()
 
     if evidence_id is not None:
         if type(evidence_id) is not int or evidence_id <= 0:
@@ -1045,8 +1259,29 @@ def run_threat_detection():
                 "error": "evidence_id must be a positive integer."
             }), 400
 
+    if evidence_id is None and role != "ADMIN":
+        return jsonify({
+            "success": False,
+            "error": "Investigators must provide an evidence_id."
+        }), 403
+
+    if evidence_id is not None:
+        connection = get_connection()
+
+        try:
+            if not validate_requested_evidence(connection, evidence_id):
+                return jsonify({
+                    "success": False,
+                    "error": "Evidence record not found."
+                }), 404
+        finally:
+            connection.close()
+
     try:
-        result = run_detection(evidence_id=evidence_id)
+        result = run_detection(
+            evidence_id=evidence_id,
+            actor=current_user.username
+        )
 
         if not result.get("success"):
             error = result.get("error", "Threat detection failed.")
@@ -1068,8 +1303,10 @@ def run_threat_detection():
 
 
 @app.route("/api/threat-detection", methods=["GET"])
+@require_role("ADMIN", "INVESTIGATOR", "AUDITOR")
 def get_threat_detections():
-    evidence_id = request.args.get("evidence_id")
+
+    requested_evidence_id = request.args.get("evidence_id")
     severity = request.args.get("severity")
     status = request.args.get("status")
     source_type = request.args.get("source_type")
@@ -1098,25 +1335,29 @@ def get_threat_detections():
 
         parameters = []
 
-        if evidence_id is not None:
-            try:
-                evidence_id = int(evidence_id)
-            except ValueError:
+        if requested_evidence_id is not None:
+
+            evidence_id = parse_positive_evidence_id(
+                requested_evidence_id
+            )
+
+            if evidence_id is None:
                 return jsonify({
                     "success": False,
-                    "error": "evidence_id must be an integer."
+                    "error": "evidence_id must be a positive integer."
                 }), 400
 
-            if evidence_id <= 0:
+            if not validate_requested_evidence(connection, evidence_id):
                 return jsonify({
                     "success": False,
-                    "error": "evidence_id must be positive."
-                }), 400
+                    "error": "Evidence record not found."
+                }), 404
 
             query += " AND td.evidence_id = ?"
             parameters.append(evidence_id)
 
         if severity is not None:
+
             severity = severity.upper()
 
             if severity not in ("LOW", "MEDIUM", "HIGH", "CRITICAL"):
@@ -1129,6 +1370,7 @@ def get_threat_detections():
             parameters.append(severity)
 
         if status is not None:
+
             status = status.upper()
 
             if status not in ("OPEN", "INVESTIGATING", "RESOLVED"):
@@ -1141,6 +1383,7 @@ def get_threat_detections():
             parameters.append(status)
 
         if source_type is not None:
+
             source_type = source_type.upper()
 
             if source_type not in ("NETWORK", "EVENT_LOG", "MEMORY"):
@@ -1159,10 +1402,15 @@ def get_threat_detections():
             parameters
         ).fetchall()
 
+        accessible_records = filter_accessible_analysis_records(
+            connection,
+            records
+        )
+
         return jsonify({
             "success": True,
-            "count": len(records),
-            "detections": [dict(record) for record in records]
+            "count": len(accessible_records),
+            "detections": accessible_records
         }), 200
 
     finally:
@@ -1173,7 +1421,9 @@ def get_threat_detections():
     "/api/threat-detection/<int:detection_id>/status",
     methods=["PATCH"]
 )
+@require_role("ADMIN", "INVESTIGATOR")
 def update_threat_detection_status(detection_id):
+
     data = request.get_json(silent=True)
 
     if not isinstance(data, dict):
@@ -1219,6 +1469,12 @@ def update_threat_detection_status(detection_id):
                 "error": "Threat detection not found."
             }), 404
 
+        if not evidence_is_accessible(connection, record["evidence_id"]):
+            return jsonify({
+                "success": False,
+                "error": "Threat detection not found."
+            }), 404
+
         old_status = record["status"]
 
         if old_status == new_status:
@@ -1229,9 +1485,7 @@ def update_threat_detection_status(detection_id):
                 "status": new_status
             }), 200
 
-        updated_at = __import__("datetime").datetime.now(
-            __import__("datetime").timezone.utc
-        ).isoformat()
+        updated_at = datetime.now(timezone.utc).isoformat()
 
         connection.execute("""
             UPDATE threat_detections
@@ -1251,7 +1505,7 @@ def update_threat_detection_status(detection_id):
         """, (
             record["evidence_id"],
             "THREAT_DETECTION_STATUS_UPDATED",
-            "SYSTEM",
+            current_user.username,
             json.dumps({
                 "detection_id": detection_id,
                 "old_status": old_status,
@@ -1289,6 +1543,13 @@ def update_threat_detection_status(detection_id):
 
 @app.errorhandler(404)
 def page_not_found(error):
+
+    if request.path.startswith("/api/"):
+        return jsonify({
+            "success": False,
+            "error": "Resource not found."
+        }), 404
+
     return render_template("404.html"), 404
 
 

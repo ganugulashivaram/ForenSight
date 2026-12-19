@@ -16,8 +16,12 @@
     <link rel="stylesheet"
           href="{{ url_for('static', filename='css/style.css') }}">
 
+    {% block extra_head %}{% endblock %}
+
     <script src="{{ url_for('static', filename='js/app.js') }}"
             defer></script>
+
+    {% block page_scripts %}{% endblock %}
 </head>
 
 <body>
@@ -41,25 +45,15 @@
 
     <nav class="top-navigation" id="topNavigation">
 
-        <a href="{{ url_for('home') }}">
-            Home
-        </a>
-
-        <a href="{{ url_for('home') }}#modules">
-            Modules
-        </a>
-
-        <a href="{{ url_for('home') }}#about">
-            About
-        </a>
+        <a href="{{ url_for('home') }}">Home</a>
+        <a href="{{ url_for('home') }}#modules">Modules</a>
+        <a href="{{ url_for('home') }}#about">About</a>
 
         {% if current_user.is_authenticated
               and current_user.role == "ADMIN" %}
-
             <a href="{{ url_for('auth.admin_accounts') }}">
                 Admin Dashboard
             </a>
-
         {% endif %}
 
     </nav>

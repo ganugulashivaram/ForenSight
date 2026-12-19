@@ -21,14 +21,21 @@ def calculate_sha256(file_path):
     return sha256.hexdigest()
 
 
-def analyze_evidence(evidence_id, plugin, timeout=600):
+def analyze_evidence(evidence_id, plugin, timeout=600, actor="SYSTEM"):
     """
     Analyze registered evidence using an approved Volatility plugin.
 
     Evidence integrity is checked immediately before execution.
     Analysis results and audit events are stored in SQLite.
+
+    The actor parameter records the authenticated username when supplied.
+    SYSTEM remains the default for backward compatibility.
     """
 
+    if not isinstance(actor, str) or not actor.strip():
+        actor = "SYSTEM"
+
+    actor = actor.strip()
     started_at = current_timestamp()
 
     connection = get_connection()
@@ -90,7 +97,7 @@ def analyze_evidence(evidence_id, plugin, timeout=600):
         error = result.get("error", result.get("message", ""))
         return_code = result.get("return_code")
 
-        # Save analysis history.
+        # Save analysis history with the authenticated actor.
         cursor = connection.execute(
             """
             INSERT INTO memory_analyses (
@@ -113,7 +120,7 @@ def analyze_evidence(evidence_id, plugin, timeout=600):
                 output,
                 error,
                 return_code,
-                "SYSTEM",
+                actor,
                 started_at,
                 completed_at,
             ),
@@ -136,7 +143,7 @@ def analyze_evidence(evidence_id, plugin, timeout=600):
             (
                 evidence_id,
                 "MEMORY_ANALYSIS",
-                "SYSTEM",
+                actor,
                 (
                     f"Analysis ID: {analysis_id}; "
                     f"Plugin: {plugin}; "

@@ -12,8 +12,25 @@ def current_timestamp():
     return datetime.now(timezone.utc).isoformat()
 
 
-def save_analysis(evidence_id, status, started_at, result=None, error=None):
+def normalize_actor(actor):
+    """Return a valid audit actor with SYSTEM as the fallback."""
+    if not isinstance(actor, str) or not actor.strip():
+        return "SYSTEM"
+
+    return actor.strip()
+
+
+def save_analysis(
+    evidence_id,
+    status,
+    started_at,
+    result=None,
+    error=None,
+    actor="SYSTEM",
+):
+    actor = normalize_actor(actor)
     result = result or {}
+    completed_at = current_timestamp()
 
     connection = get_connection()
 
@@ -52,9 +69,9 @@ def save_analysis(evidence_id, status, started_at, result=None, error=None):
             json.dumps(result.get("protocol_counts", {})),
             json.dumps(result.get("findings", [])),
             error,
-            "SYSTEM",
+            actor,
             started_at,
-            current_timestamp()
+            completed_at,
         ))
 
         analysis_id = cursor.lastrowid
@@ -71,13 +88,13 @@ def save_analysis(evidence_id, status, started_at, result=None, error=None):
         """, (
             evidence_id,
             "NETWORK_ANALYSIS",
-            "SYSTEM",
+            actor,
             json.dumps({
                 "analysis_id": analysis_id,
                 "status": status,
                 "total_packets": result.get("total_packets", 0)
             }),
-            current_timestamp()
+            completed_at,
         ))
 
         connection.commit()
@@ -92,7 +109,8 @@ def save_analysis(evidence_id, status, started_at, result=None, error=None):
         connection.close()
 
 
-def analyze_evidence(evidence_id, max_packets=200000):
+def analyze_evidence(evidence_id, max_packets=200000, actor="SYSTEM"):
+    actor = normalize_actor(actor)
     started_at = current_timestamp()
 
     if type(evidence_id) is not int or evidence_id <= 0:
@@ -123,7 +141,7 @@ def analyze_evidence(evidence_id, max_packets=200000):
     finally:
         connection.close()
 
-    verification = verify_evidence(evidence_id)
+    verification = verify_evidence(evidence_id, actor=actor)
 
     if not verification.get("success"):
         return {
@@ -147,7 +165,8 @@ def analyze_evidence(evidence_id, max_packets=200000):
             evidence_id,
             status,
             started_at,
-            error="Evidence integrity verification did not pass."
+            error="Evidence integrity verification did not pass.",
+            actor=actor,
         )
 
         return {
@@ -170,7 +189,8 @@ def analyze_evidence(evidence_id, max_packets=200000):
             evidence_id,
             "FAILED",
             started_at,
-            error=result.get("error")
+            error=result.get("error"),
+            actor=actor,
         )
 
         return {
@@ -186,7 +206,8 @@ def analyze_evidence(evidence_id, max_packets=200000):
         evidence_id,
         "COMPLETED",
         started_at,
-        result=result
+        result=result,
+        actor=actor,
     )
 
     return {

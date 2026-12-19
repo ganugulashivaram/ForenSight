@@ -1,6 +1,9 @@
 
 from flask import Blueprint, request, jsonify
+from flask_login import current_user
+
 from database import get_connection
+from authorization import require_role, can_access_evidence
 
 
 timeline_bp = Blueprint("timeline", __name__)
@@ -17,6 +20,7 @@ ALLOWED_EVENT_TYPES = {
 
 
 @timeline_bp.route("/api/timeline", methods=["GET"])
+@require_role("ADMIN", "INVESTIGATOR", "AUDITOR")
 def get_timeline():
     evidence_id = request.args.get("evidence_id")
     event_type = request.args.get("event_type")
@@ -29,7 +33,7 @@ def get_timeline():
             evidence_id = int(evidence_id)
             if evidence_id <= 0:
                 raise ValueError
-        except ValueError:
+        except (TypeError, ValueError):
             return jsonify({
                 "success": False,
                 "error": "evidence_id must be a positive integer."
@@ -48,7 +52,7 @@ def get_timeline():
         limit = int(limit)
         if not 1 <= limit <= 1000:
             raise ValueError
-    except ValueError:
+    except (TypeError, ValueError):
         return jsonify({
             "success": False,
             "error": "limit must be between 1 and 1000."
@@ -63,6 +67,15 @@ def get_timeline():
     connection = get_connection()
 
     try:
+        # If a specific evidence ID is requested, authorize it first.
+        # Return 404 for inaccessible evidence to avoid exposing its existence.
+        if evidence_id is not None:
+            if not can_access_evidence(connection, evidence_id):
+                return jsonify({
+                    "success": False,
+                    "error": "Evidence not found."
+                }), 404
+
         query = """
             SELECT *
             FROM (
@@ -245,6 +258,43 @@ def get_timeline():
         """
 
         parameters = []
+
+        # ADMIN can view all timeline events.
+        # INVESTIGATOR and AUDITOR can only view evidence linked to cases
+        # where they are members of every case linked to that evidence.
+        # Unlinked evidence remains ADMIN-only.
+        if current_user.role != "ADMIN":
+            try:
+                user_id = int(current_user.id)
+            except (TypeError, ValueError):
+                return jsonify({
+                    "success": False,
+                    "error": "User authorization could not be verified."
+                }), 403
+
+            query += """
+                AND evidence_id IN (
+                    SELECT e.id
+                    FROM evidence e
+                    WHERE EXISTS (
+                        SELECT 1
+                        FROM case_evidence ce
+                        WHERE ce.evidence_id = e.id
+                    )
+                    AND NOT EXISTS (
+                        SELECT 1
+                        FROM case_evidence ce
+                        WHERE ce.evidence_id = e.id
+                        AND NOT EXISTS (
+                            SELECT 1
+                            FROM case_memberships cm
+                            WHERE cm.case_id = ce.case_id
+                            AND cm.user_id = ?
+                        )
+                    )
+                )
+            """
+            parameters.append(user_id)
 
         if evidence_id is not None:
             query += " AND evidence_id = ?"

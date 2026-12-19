@@ -62,3 +62,20 @@ test_evidence.txt
 # Temporary files
 *.tmp
 *.temp
+backups/
+
+# Local ForenSight testing and debugging output
+analysis_*_results.txt
+evidence_*_results.txt
+case_routes_current.txt
+e_routes_diff.txt*
+phase*_*.txt
+test_*_results.txt
+test_failures*.txt
+test_auth_error.txt
+*_diff*.txt
+*_review*.txt
+# Historical local test execution logs
+full_test_run.txt
+ioc_regression_test_run.txt
+package_test_run.txt

@@ -13,6 +13,14 @@ def current_timestamp():
     return datetime.now(timezone.utc).isoformat()
 
 
+def normalize_actor(actor):
+    """Return a valid audit actor, defaulting to SYSTEM."""
+    if not isinstance(actor, str) or not actor.strip():
+        return "SYSTEM"
+
+    return actor.strip()
+
+
 def parse_json(value, default):
     if not value:
         return default
@@ -41,8 +49,10 @@ def insert_detection(
     title,
     description,
     severity,
-    confidence
+    confidence,
+    actor="SYSTEM",
 ):
+    actor = normalize_actor(actor)
     created_at = current_timestamp()
 
     cursor = connection.execute(
@@ -93,7 +103,7 @@ def insert_detection(
         (
             evidence_id,
             "THREAT_DETECTION",
-            "SYSTEM",
+            actor,
             json.dumps({
                 "detection_id": detection_id,
                 "source_type": source_type,
@@ -115,7 +125,7 @@ def insert_detection(
     }
 
 
-def detect_network_findings(connection, evidence_filter=None):
+def detect_network_findings(connection, evidence_filter=None, actor="SYSTEM"):
     query = """
         SELECT id, evidence_id, findings
         FROM network_analyses
@@ -192,7 +202,8 @@ def detect_network_findings(connection, evidence_filter=None):
                         .get(value, 2)
                     )
                 ),
-                confidence="MEDIUM"
+                confidence="MEDIUM",
+                actor=actor,
             )
 
             if detection:
@@ -201,7 +212,7 @@ def detect_network_findings(connection, evidence_filter=None):
     return detections
 
 
-def detect_failed_logons(connection, evidence_filter=None):
+def detect_failed_logons(connection, evidence_filter=None, actor="SYSTEM"):
     query = """
         SELECT id, evidence_id, failed_logon_count, analysis_results
         FROM event_log_analyses
@@ -271,7 +282,8 @@ def detect_failed_logons(connection, evidence_filter=None):
                 "addresses to determine whether this activity is suspicious."
             ),
             severity="MEDIUM",
-            confidence="MEDIUM"
+            confidence="MEDIUM",
+            actor=actor,
         )
 
         if detection:
@@ -280,7 +292,7 @@ def detect_failed_logons(connection, evidence_filter=None):
     return detections
 
 
-def detect_memory_regions(connection, evidence_filter=None):
+def detect_memory_regions(connection, evidence_filter=None, actor="SYSTEM"):
     query = """
         SELECT id, evidence_id, plugin, output
         FROM memory_analyses
@@ -305,7 +317,6 @@ def detect_memory_regions(connection, evidence_filter=None):
             if "PAGE_EXECUTE_READWRITE" not in line:
                 continue
 
-            # Malfind table rows begin with PID and process name.
             match = re.match(
                 r"^\s*(\d+)\s+(\S+)\s+(\S+)\s+(\S+)\s+(\S+)\s+"
                 r"PAGE_EXECUTE_READWRITE\b",
@@ -352,7 +363,8 @@ def detect_memory_regions(connection, evidence_filter=None):
                 "Further memory investigation is required."
             ),
             severity="MEDIUM",
-            confidence="MEDIUM"
+            confidence="MEDIUM",
+            actor=actor,
         )
 
         if detection:
@@ -361,7 +373,9 @@ def detect_memory_regions(connection, evidence_filter=None):
     return detections
 
 
-def run_detection(evidence_id=None):
+def run_detection(evidence_id=None, actor="SYSTEM"):
+    actor = normalize_actor(actor)
+
     if evidence_id is not None:
         if isinstance(evidence_id, bool) or not isinstance(evidence_id, int):
             return {
@@ -393,15 +407,15 @@ def run_detection(evidence_id=None):
         detections = []
 
         detections.extend(
-            detect_network_findings(connection, evidence_id)
+            detect_network_findings(connection, evidence_id, actor)
         )
 
         detections.extend(
-            detect_failed_logons(connection, evidence_id)
+            detect_failed_logons(connection, evidence_id, actor)
         )
 
         detections.extend(
-            detect_memory_regions(connection, evidence_id)
+            detect_memory_regions(connection, evidence_id, actor)
         )
 
         connection.commit()

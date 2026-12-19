@@ -22,9 +22,7 @@ if (menuToggle && topNavigation) {
 
 
 // ==========================================
-
-// ==========================================
-// CSRF PROTECTION FOR STATE-CHANGING REQUESTS
+// CSRF PROTECTION
 // ==========================================
 
 function csrfFetch(url, options = {}) {
@@ -39,7 +37,9 @@ function csrfFetch(url, options = {}) {
         const token = tokenElement ? tokenElement.content : "";
 
         if (!token) {
-            throw new Error("CSRF token is missing. Reload the page and try again.");
+            throw new Error(
+                "CSRF token is missing. Reload the page and try again."
+            );
         }
 
         headers.set("X-CSRFToken", token);
@@ -51,6 +51,8 @@ function csrfFetch(url, options = {}) {
     });
 }
 
+
+// ==========================================
 // SHARED HELPERS
 // ==========================================
 
@@ -61,11 +63,9 @@ function formatDate(timestamp) {
 
     const date = new Date(timestamp);
 
-    if (Number.isNaN(date.getTime())) {
-        return String(timestamp);
-    }
-
-    return date.toLocaleString();
+    return Number.isNaN(date.getTime())
+        ? String(timestamp)
+        : date.toLocaleString();
 }
 
 
@@ -109,12 +109,10 @@ function showTableMessage(tableBody, columnCount, message, isError = false) {
 
 function createStatusLabel(status) {
     const label = document.createElement("span");
-
     const normalizedStatus = String(status || "UNKNOWN").toUpperCase();
 
     label.className = "memory-status";
     label.classList.add(normalizedStatus.toLowerCase());
-
     label.textContent = normalizedStatus.replaceAll("_", " ");
 
     return label;
@@ -125,22 +123,55 @@ function createStatusLabel(status) {
 // EVIDENCE MANAGEMENT
 // ==========================================
 
-const evidenceUploadForm = document.getElementById("evidenceUploadForm");
+const evidenceSection = document.querySelector(".evidence-section");
 
-if (evidenceUploadForm) {
+if (evidenceSection) {
 
-    const evidenceFileInput = document.getElementById("evidenceFile");
-    const uploadButton = document.getElementById("uploadEvidenceButton");
-    const uploadMessage = document.getElementById("uploadMessage");
-    const evidenceTableBody = document.getElementById("evidenceTableBody");
-    const evidenceCount = document.getElementById("evidenceCount");
-    const refreshButton = document.getElementById("refreshEvidenceButton");
+    const userRole = String(
+        evidenceSection.dataset.role || ""
+    ).trim().toUpperCase();
 
-    const historySection = document.getElementById("evidenceHistorySection");
-    const historyEvidenceName = document.getElementById("historyEvidenceName");
-    const verificationHistoryBody = document.getElementById("verificationHistoryBody");
-    const auditHistoryBody = document.getElementById("auditHistoryBody");
-    const closeHistoryButton = document.getElementById("closeHistoryButton");
+    const canUpload = ["ADMIN", "INVESTIGATOR"].includes(userRole);
+    const canVerify = ["ADMIN", "INVESTIGATOR"].includes(userRole);
+
+    const evidenceUploadForm =
+        document.getElementById("evidenceUploadForm");
+
+    const evidenceFileInput =
+        document.getElementById("evidenceFile");
+
+    const evidenceCaseSelect =
+        document.getElementById("evidenceCaseSelect");
+
+    const uploadButton =
+        document.getElementById("uploadEvidenceButton");
+
+    const uploadMessage =
+        document.getElementById("uploadMessage");
+
+    const evidenceTableBody =
+        document.getElementById("evidenceTableBody");
+
+    const evidenceCount =
+        document.getElementById("evidenceCount");
+
+    const refreshButton =
+        document.getElementById("refreshEvidenceButton");
+
+    const historySection =
+        document.getElementById("evidenceHistorySection");
+
+    const historyEvidenceName =
+        document.getElementById("historyEvidenceName");
+
+    const verificationHistoryBody =
+        document.getElementById("verificationHistoryBody");
+
+    const auditHistoryBody =
+        document.getElementById("auditHistoryBody");
+
+    const closeHistoryButton =
+        document.getElementById("closeHistoryButton");
 
     const MAX_FILE_SIZE = 2 * 1024 * 1024 * 1024;
 
@@ -174,10 +205,10 @@ if (evidenceUploadForm) {
 
     function createIntegrityLabel(status) {
         const label = document.createElement("span");
+        const normalizedStatus =
+            String(status || "NOT_CHECKED").toUpperCase();
 
         label.className = "integrity-label";
-
-        const normalizedStatus = String(status || "NOT_CHECKED").toUpperCase();
 
         if (normalizedStatus === "VERIFIED") {
             label.classList.add("verified");
@@ -195,10 +226,88 @@ if (evidenceUploadForm) {
 
 
     // ==========================================
+    // LOAD CASES AVAILABLE FOR UPLOAD
+    // ==========================================
+
+    async function loadEvidenceUploadCases() {
+        if (!canUpload || !evidenceCaseSelect) {
+            return;
+        }
+
+        evidenceCaseSelect.disabled = true;
+        evidenceCaseSelect.replaceChildren();
+
+        const loadingOption = document.createElement("option");
+        loadingOption.value = "";
+        loadingOption.textContent = "Loading available cases...";
+        evidenceCaseSelect.appendChild(loadingOption);
+
+        try {
+            const response = await fetch("/api/evidence/upload-cases");
+            const data = await response.json();
+
+            if (!response.ok || !data.success) {
+                throw new Error(
+                    data.error || "Could not load available cases."
+                );
+            }
+
+            evidenceCaseSelect.replaceChildren();
+
+            const placeholder = document.createElement("option");
+            placeholder.value = "";
+
+            placeholder.textContent = userRole === "ADMIN"
+                ? "No case (ADMIN only) or select a case"
+                : "Select an assigned active case";
+
+            evidenceCaseSelect.appendChild(placeholder);
+
+            (data.cases || []).forEach((record) => {
+                const option = document.createElement("option");
+
+                option.value = String(record.id);
+                option.textContent =
+                    `${record.case_number} — ${record.title} (${record.status})`;
+
+                evidenceCaseSelect.appendChild(option);
+            });
+
+            evidenceCaseSelect.required = userRole === "INVESTIGATOR";
+
+            if (
+                userRole === "INVESTIGATOR" &&
+                (!data.cases || data.cases.length === 0)
+            ) {
+                placeholder.textContent =
+                    "No assigned active cases available";
+            }
+
+        } catch (error) {
+            evidenceCaseSelect.replaceChildren();
+
+            const errorOption = document.createElement("option");
+            errorOption.value = "";
+            errorOption.textContent = "Unable to load cases";
+
+            evidenceCaseSelect.appendChild(errorOption);
+
+            showMessage(uploadMessage, error.message, "error");
+
+        } finally {
+            evidenceCaseSelect.disabled = false;
+        }
+    }
+
+
+    // ==========================================
     // LOAD EVIDENCE
     // ==========================================
 
     async function loadEvidence() {
+        if (!evidenceTableBody) {
+            return;
+        }
 
         evidenceTableBody.replaceChildren();
 
@@ -208,11 +317,15 @@ if (evidenceUploadForm) {
             "Loading evidence records..."
         );
 
-        evidenceCount.textContent = "Loading records...";
-        refreshButton.disabled = true;
+        if (evidenceCount) {
+            evidenceCount.textContent = "Loading records...";
+        }
+
+        if (refreshButton) {
+            refreshButton.disabled = true;
+        }
 
         try {
-
             const response = await fetch("/api/evidence");
             const data = await response.json();
 
@@ -224,22 +337,22 @@ if (evidenceUploadForm) {
 
             evidenceTableBody.replaceChildren();
 
-            evidenceCount.textContent =
-                `${data.count} evidence record(s) registered`;
+            if (evidenceCount) {
+                evidenceCount.textContent =
+                    `${data.count} evidence record(s) registered`;
+            }
 
             if (!Array.isArray(data.evidence) || data.evidence.length === 0) {
-
                 showTableMessage(
                     evidenceTableBody,
                     7,
-                    "No evidence registered yet. Upload your first evidence file."
+                    "No evidence records are available."
                 );
 
                 return;
             }
 
             data.evidence.forEach((record) => {
-
                 const row = document.createElement("tr");
 
                 row.appendChild(createCell(record.id));
@@ -282,40 +395,39 @@ if (evidenceUploadForm) {
 
                 const actionCell = document.createElement("td");
 
-                const verifyButton = document.createElement("button");
+                if (canVerify) {
+                    const verifyButton = document.createElement("button");
 
-                verifyButton.type = "button";
-                verifyButton.className =
-                    "evidence-button verify-button";
+                    verifyButton.type = "button";
+                    verifyButton.className =
+                        "evidence-button verify-button";
+                    verifyButton.textContent = "Verify";
 
-                verifyButton.textContent = "Verify";
+                    verifyButton.addEventListener("click", () => {
+                        verifyEvidence(record.id, verifyButton);
+                    });
 
-                verifyButton.addEventListener("click", () => {
-                    verifyEvidence(record.id, verifyButton);
-                });
+                    actionCell.appendChild(verifyButton);
+                }
 
                 const historyButton = document.createElement("button");
 
                 historyButton.type = "button";
                 historyButton.className =
                     "evidence-button verify-button history-button";
-
                 historyButton.textContent = "History";
 
                 historyButton.addEventListener("click", () => {
                     loadEvidenceHistory(record.id, record.filename);
                 });
 
-                actionCell.appendChild(verifyButton);
                 actionCell.appendChild(historyButton);
-
                 row.appendChild(actionCell);
-                evidenceTableBody.appendChild(row);
 
+                evidenceTableBody.appendChild(row);
             });
 
         } catch (error) {
-
             showTableMessage(
                 evidenceTableBody,
                 7,
@@ -323,10 +435,14 @@ if (evidenceUploadForm) {
                 true
             );
 
-            evidenceCount.textContent = "Unable to load evidence";
+            if (evidenceCount) {
+                evidenceCount.textContent = "Unable to load evidence";
+            }
 
         } finally {
-            refreshButton.disabled = false;
+            if (refreshButton) {
+                refreshButton.disabled = false;
+            }
         }
     }
 
@@ -335,85 +451,102 @@ if (evidenceUploadForm) {
     // EVIDENCE UPLOAD
     // ==========================================
 
-    evidenceUploadForm.addEventListener("submit", async (event) => {
+    if (evidenceUploadForm && canUpload) {
+        evidenceUploadForm.addEventListener("submit", async (event) => {
+            event.preventDefault();
 
-        event.preventDefault();
+            const selectedFile =
+                evidenceFileInput?.files?.[0];
 
-        const selectedFile = evidenceFileInput.files[0];
-
-        if (!selectedFile) {
-            showMessage(
-                uploadMessage,
-                "Please select a file first.",
-                "error"
-            );
-
-            return;
-        }
-
-        if (selectedFile.size > MAX_FILE_SIZE) {
-            showMessage(
-                uploadMessage,
-                "The selected file exceeds the 2 GB upload limit.",
-                "error"
-            );
-
-            return;
-        }
-
-        const formData = new FormData();
-        formData.append("file", selectedFile);
-
-        uploadButton.disabled = true;
-        uploadButton.textContent = "Uploading...";
-
-        showMessage(
-            uploadMessage,
-            "Uploading and calculating SHA-256 hash. Please wait...",
-            "info"
-        );
-
-        try {
-
-            const response = await csrfFetch("/api/evidence", {
-                method: "POST",
-                body: formData
-            });
-
-            const data = await response.json();
-
-            if (!response.ok || !data.success) {
-                throw new Error(
-                    data.error || "Evidence upload failed."
+            if (!selectedFile) {
+                showMessage(
+                    uploadMessage,
+                    "Please select a file first.",
+                    "error"
                 );
+
+                return;
             }
 
+            if (selectedFile.size > MAX_FILE_SIZE) {
+                showMessage(
+                    uploadMessage,
+                    "The selected file exceeds the 2 GB upload limit.",
+                    "error"
+                );
+
+                return;
+            }
+
+            const selectedCaseId =
+                evidenceCaseSelect?.value || "";
+
+            if (userRole === "INVESTIGATOR" && !selectedCaseId) {
+                showMessage(
+                    uploadMessage,
+                    "Investigators must select an assigned active case.",
+                    "error"
+                );
+
+                evidenceCaseSelect?.focus();
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append("file", selectedFile);
+
+            if (selectedCaseId) {
+                formData.append("case_id", selectedCaseId);
+            }
+
+            uploadButton.disabled = true;
+            uploadButton.textContent = "Uploading...";
+
             showMessage(
                 uploadMessage,
-                `Successfully registered ${data.evidence.filename}. SHA-256: ${data.evidence.sha256_hash}`,
-                "success"
+                "Uploading and calculating SHA-256 hash. Please wait...",
+                "info"
             );
 
-            evidenceUploadForm.reset();
+            try {
+                const response = await csrfFetch("/api/evidence", {
+                    method: "POST",
+                    body: formData
+                });
 
-            await loadEvidence();
+                const data = await response.json();
 
-        } catch (error) {
+                if (!response.ok || !data.success) {
+                    throw new Error(
+                        data.error || "Evidence upload failed."
+                    );
+                }
 
-            showMessage(
-                uploadMessage,
-                error.message,
-                "error"
-            );
+                showMessage(
+                    uploadMessage,
+                    `Successfully registered ${data.evidence.filename}. SHA-256: ${data.evidence.sha256_hash}`,
+                    "success"
+                );
 
-        } finally {
+                evidenceUploadForm.reset();
 
-            uploadButton.disabled = false;
-            uploadButton.textContent = "Upload and Register Evidence";
+                await loadEvidence();
+                await loadEvidenceUploadCases();
 
-        }
+            } catch (error) {
+                showMessage(
+                    uploadMessage,
+                    error.message,
+                    "error"
+                );
 
-    });
+            } finally {
+                uploadButton.disabled = false;
+                uploadButton.textContent =
+                    "Upload and Register Evidence";
+            }
+        });
+    }
 
 
     // ==========================================
@@ -421,17 +554,17 @@ if (evidenceUploadForm) {
     // ==========================================
 
     async function verifyEvidence(evidenceId, button) {
+        if (!canVerify) {
+            return;
+        }
 
         button.disabled = true;
         button.textContent = "Checking...";
 
         try {
-
             const response = await csrfFetch(
                 `/api/evidence/${evidenceId}/verify`,
-                {
-                    method: "POST"
-                }
+                { method: "POST" }
             );
 
             const data = await response.json();
@@ -447,7 +580,6 @@ if (evidenceUploadForm) {
             await loadEvidence();
 
             if (data.integrity === "VERIFIED") {
-
                 showMessage(
                     uploadMessage,
                     `Evidence #${evidenceId}: VERIFIED. The original and current SHA-256 hashes match.`,
@@ -455,7 +587,6 @@ if (evidenceUploadForm) {
                 );
 
             } else if (data.integrity === "COMPROMISED") {
-
                 showMessage(
                     uploadMessage,
                     `Evidence #${evidenceId}: COMPROMISED. The original and current SHA-256 hashes do not match.`,
@@ -463,13 +594,11 @@ if (evidenceUploadForm) {
                 );
 
             } else if (data.integrity === "MISSING") {
-
                 showMessage(
                     uploadMessage,
                     `Evidence #${evidenceId}: MISSING. The stored evidence file could not be found.`,
                     "error"
                 );
-
             }
 
             if (
@@ -484,18 +613,11 @@ if (evidenceUploadForm) {
             }
 
         } catch (error) {
-
-            showMessage(
-                uploadMessage,
-                error.message,
-                "error"
-            );
+            showMessage(uploadMessage, error.message, "error");
 
         } finally {
-
             button.disabled = false;
             button.textContent = "Verify";
-
         }
     }
 
@@ -505,7 +627,6 @@ if (evidenceUploadForm) {
     // ==========================================
 
     async function loadVerificationHistory(evidenceId) {
-
         showTableMessage(
             verificationHistoryBody,
             6,
@@ -526,7 +647,7 @@ if (evidenceUploadForm) {
 
         verificationHistoryBody.replaceChildren();
 
-        if (data.verifications.length === 0) {
+        if (!data.verifications || data.verifications.length === 0) {
             showTableMessage(
                 verificationHistoryBody,
                 6,
@@ -537,13 +658,11 @@ if (evidenceUploadForm) {
         }
 
         data.verifications.forEach((record) => {
-
             const row = document.createElement("tr");
 
             row.appendChild(createCell(record.id));
 
             const resultCell = document.createElement("td");
-
             resultCell.appendChild(
                 createIntegrityLabel(record.integrity)
             );
@@ -574,9 +693,7 @@ if (evidenceUploadForm) {
             );
 
             row.title = record.message || "";
-
             verificationHistoryBody.appendChild(row);
-
         });
     }
 
@@ -586,7 +703,6 @@ if (evidenceUploadForm) {
     // ==========================================
 
     async function loadAuditHistory(evidenceId) {
-
         showTableMessage(
             auditHistoryBody,
             5,
@@ -607,7 +723,7 @@ if (evidenceUploadForm) {
 
         auditHistoryBody.replaceChildren();
 
-        if (data.audit.length === 0) {
+        if (!data.audit || data.audit.length === 0) {
             showTableMessage(
                 auditHistoryBody,
                 5,
@@ -618,7 +734,6 @@ if (evidenceUploadForm) {
         }
 
         data.audit.forEach((record) => {
-
             const row = document.createElement("tr");
 
             row.appendChild(createCell(record.id));
@@ -628,7 +743,6 @@ if (evidenceUploadForm) {
             row.appendChild(createCell(formatDate(record.created_at)));
 
             auditHistoryBody.appendChild(row);
-
         });
     }
 
@@ -638,7 +752,6 @@ if (evidenceUploadForm) {
     // ==========================================
 
     async function loadEvidenceHistory(evidenceId, filename) {
-
         historySection.hidden = false;
         historySection.dataset.evidenceId = String(evidenceId);
 
@@ -646,7 +759,6 @@ if (evidenceUploadForm) {
             `Evidence #${evidenceId} — ${filename}`;
 
         historyEvidenceName.dataset.filename = filename;
-
         historySection.classList.add("history-loading");
 
         showTableMessage(
@@ -662,7 +774,6 @@ if (evidenceUploadForm) {
         );
 
         try {
-
             const results = await Promise.allSettled([
                 loadVerificationHistory(evidenceId),
                 loadAuditHistory(evidenceId)
@@ -698,7 +809,7 @@ if (evidenceUploadForm) {
 
 
     // ==========================================
-    // CLOSE HISTORY
+    // EVENT LISTENERS
     // ==========================================
 
     if (closeHistoryButton) {
@@ -708,12 +819,9 @@ if (evidenceUploadForm) {
         });
     }
 
-
-    // ==========================================
-    // REFRESH EVIDENCE
-    // ==========================================
-
-    refreshButton.addEventListener("click", loadEvidence);
+    if (refreshButton) {
+        refreshButton.addEventListener("click", loadEvidence);
+    }
 
 
     // ==========================================
@@ -722,6 +830,9 @@ if (evidenceUploadForm) {
 
     loadEvidence();
 
+    if (canUpload) {
+        loadEvidenceUploadCases();
+    }
 }
 
 
@@ -783,12 +894,7 @@ if (memoryAnalysisForm) {
         document.getElementById("memoryResultError");
 
 
-    // ==========================================
-    // MEMORY MESSAGE
-    // ==========================================
-
     function showMemoryMessage(message, type) {
-
         if (!memoryMessage) {
             return;
         }
@@ -798,12 +904,7 @@ if (memoryAnalysisForm) {
     }
 
 
-    // ==========================================
-    // API JSON HELPER
-    // ==========================================
-
     async function fetchMemoryJSON(url, options = {}) {
-
         const response = await csrfFetch(url, options);
 
         let data;
@@ -833,29 +934,28 @@ if (memoryAnalysisForm) {
     // ==========================================
 
     async function loadMemoryEvidence() {
-
         memoryEvidenceSelect.disabled = true;
         memoryEvidenceSelect.replaceChildren();
 
         const loadingOption = document.createElement("option");
         loadingOption.value = "";
         loadingOption.textContent = "Loading evidence records...";
-
         memoryEvidenceSelect.appendChild(loadingOption);
 
         try {
-
-            const previousSelection = memoryEvidenceSelect.value ||
-                memoryEvidenceSelect.dataset.previousSelection || "";
+            const previousSelection =
+                memoryEvidenceSelect.value ||
+                memoryEvidenceSelect.dataset.previousSelection ||
+                "";
 
             const data = await fetchMemoryJSON("/api/evidence");
 
             memoryEvidenceSelect.replaceChildren();
 
             const placeholder = document.createElement("option");
-
             placeholder.value = "";
-            placeholder.textContent = "Select registered memory evidence";
+            placeholder.textContent =
+                "Select registered memory evidence";
 
             memoryEvidenceSelect.appendChild(placeholder);
 
@@ -869,17 +969,15 @@ if (memoryAnalysisForm) {
             ];
 
             const memoryRecords = (data.evidence || []).filter((record) => {
-
-                const filename = String(record.filename || "").toLowerCase();
+                const filename =
+                    String(record.filename || "").toLowerCase();
 
                 return memoryExtensions.some((extension) =>
                     filename.endsWith(extension)
                 );
-
             });
 
             memoryRecords.forEach((record) => {
-
                 const option = document.createElement("option");
 
                 option.value = String(record.id);
@@ -893,11 +991,9 @@ if (memoryAnalysisForm) {
                 option.dataset.integrity = integrity;
 
                 memoryEvidenceSelect.appendChild(option);
-
             });
 
             if (memoryRecords.length === 0) {
-
                 placeholder.textContent =
                     "No recognized memory evidence found";
 
@@ -907,24 +1003,18 @@ if (memoryAnalysisForm) {
                 );
 
             } else {
-
                 const selectionExists = memoryRecords.some(
                     (record) => String(record.id) === previousSelection
                 );
 
-                if (selectionExists) {
-                    memoryEvidenceSelect.value = previousSelection;
-                } else {
-                    memoryEvidenceSelect.value = "";
-                }
+                memoryEvidenceSelect.value =
+                    selectionExists ? previousSelection : "";
 
                 memoryEvidenceSelect.dataset.previousSelection =
                     memoryEvidenceSelect.value;
-
             }
 
         } catch (error) {
-
             memoryEvidenceSelect.replaceChildren();
 
             const errorOption = document.createElement("option");
@@ -936,9 +1026,7 @@ if (memoryAnalysisForm) {
             showMemoryMessage(error.message, "error");
 
         } finally {
-
             memoryEvidenceSelect.disabled = false;
-
         }
     }
 
@@ -948,7 +1036,6 @@ if (memoryAnalysisForm) {
     // ==========================================
 
     async function loadMemoryPlugins() {
-
         memoryPluginSelect.disabled = true;
         memoryPluginSelect.replaceChildren();
 
@@ -959,13 +1046,11 @@ if (memoryAnalysisForm) {
         memoryPluginSelect.appendChild(loadingOption);
 
         try {
-
             const data = await fetchMemoryJSON("/api/memory/plugins");
 
             memoryPluginSelect.replaceChildren();
 
             const placeholder = document.createElement("option");
-
             placeholder.value = "";
             placeholder.textContent = "Select a Volatility plugin";
 
@@ -983,23 +1068,20 @@ if (memoryAnalysisForm) {
             };
 
             (data.plugins || []).forEach((plugin) => {
-
                 const option = document.createElement("option");
 
                 option.value = plugin;
-                option.textContent =
-                    pluginLabels[plugin] || plugin;
+                option.textContent = pluginLabels[plugin] || plugin;
 
                 memoryPluginSelect.appendChild(option);
-
             });
 
             if (!data.plugins || data.plugins.length === 0) {
-                placeholder.textContent = "No approved plugins available";
+                placeholder.textContent =
+                    "No approved plugins available";
             }
 
         } catch (error) {
-
             memoryPluginSelect.replaceChildren();
 
             const errorOption = document.createElement("option");
@@ -1011,9 +1093,7 @@ if (memoryAnalysisForm) {
             showMemoryMessage(error.message, "error");
 
         } finally {
-
             memoryPluginSelect.disabled = false;
-
         }
     }
 
@@ -1023,7 +1103,6 @@ if (memoryAnalysisForm) {
     // ==========================================
 
     function displayMemoryResult(analysis) {
-
         memoryResultSection.hidden = false;
 
         memoryResultId.textContent =
@@ -1068,14 +1147,12 @@ if (memoryAnalysisForm) {
     // ==========================================
 
     async function runMemoryAnalysis(event) {
-
         event.preventDefault();
 
         const evidenceId = Number(memoryEvidenceSelect.value);
         const plugin = memoryPluginSelect.value;
 
         if (!Number.isInteger(evidenceId) || evidenceId <= 0) {
-
             showMemoryMessage(
                 "Please select registered memory evidence.",
                 "error"
@@ -1085,7 +1162,6 @@ if (memoryAnalysisForm) {
         }
 
         if (!plugin) {
-
             showMemoryMessage(
                 "Please select a Volatility plugin.",
                 "error"
@@ -1106,7 +1182,6 @@ if (memoryAnalysisForm) {
             integrity === "COMPROMISED" ||
             integrity === "MISSING"
         ) {
-
             showMemoryMessage(
                 `Analysis blocked: Evidence integrity status is ${integrity}.`,
                 "error"
@@ -1126,7 +1201,6 @@ if (memoryAnalysisForm) {
         memoryResultSection.hidden = true;
 
         try {
-
             const data = await fetchMemoryJSON("/api/memory/analyze", {
                 method: "POST",
                 headers: {
@@ -1142,7 +1216,6 @@ if (memoryAnalysisForm) {
             displayMemoryResult(data);
 
             if (data.status === "COMPROMISED") {
-
                 showMemoryMessage(
                     data.message ||
                     "Evidence integrity check failed. Analysis was blocked.",
@@ -1150,38 +1223,32 @@ if (memoryAnalysisForm) {
                 );
 
             } else if (data.success) {
-
                 showMemoryMessage(
                     `Analysis completed successfully. Analysis ID: ${data.analysis_id}`,
                     "success"
                 );
 
             } else {
-
                 showMemoryMessage(
                     data.message ||
                     data.error ||
                     `Analysis status: ${data.status || "FAILED"}`,
                     "error"
                 );
-
             }
 
             await loadMemoryHistory();
             await loadMemoryEvidence();
 
         } catch (error) {
-
             showMemoryMessage(
                 error.message || "Memory analysis request failed.",
                 "error"
             );
 
         } finally {
-
             runMemoryButton.disabled = false;
             runMemoryButton.textContent = "Run Memory Analysis";
-
         }
     }
 
@@ -1191,11 +1258,9 @@ if (memoryAnalysisForm) {
     // ==========================================
 
     async function loadMemoryHistory() {
-
         const evidenceId = memoryEvidenceSelect.value;
 
         if (!evidenceId) {
-
             showTableMessage(
                 memoryHistoryBody,
                 7,
@@ -1203,7 +1268,6 @@ if (memoryAnalysisForm) {
             );
 
             memoryAnalysisCount.textContent = "No evidence selected";
-
             return;
         }
 
@@ -1219,7 +1283,6 @@ if (memoryAnalysisForm) {
         refreshMemoryHistoryButton.disabled = true;
 
         try {
-
             const data = await fetchMemoryJSON(
                 `/api/memory/analyses?evidence_id=${encodeURIComponent(evidenceId)}`
             );
@@ -1232,7 +1295,6 @@ if (memoryAnalysisForm) {
                 `${analyses.length} analysis record(s)`;
 
             if (analyses.length === 0) {
-
                 showTableMessage(
                     memoryHistoryBody,
                     7,
@@ -1243,7 +1305,6 @@ if (memoryAnalysisForm) {
             }
 
             analyses.forEach((record) => {
-
                 const row = document.createElement("tr");
 
                 row.appendChild(createCell(record.id));
@@ -1251,7 +1312,6 @@ if (memoryAnalysisForm) {
                 row.appendChild(createCell(record.plugin));
 
                 const statusCell = document.createElement("td");
-
                 statusCell.appendChild(
                     createStatusLabel(record.status)
                 );
@@ -1267,13 +1327,11 @@ if (memoryAnalysisForm) {
                 );
 
                 const actionCell = document.createElement("td");
-
                 const viewButton = document.createElement("button");
 
                 viewButton.type = "button";
                 viewButton.className =
                     "memory-button secondary memory-history-button";
-
                 viewButton.textContent = "View Result";
 
                 viewButton.addEventListener("click", () => {
@@ -1284,11 +1342,9 @@ if (memoryAnalysisForm) {
                 row.appendChild(actionCell);
 
                 memoryHistoryBody.appendChild(row);
-
             });
 
         } catch (error) {
-
             showTableMessage(
                 memoryHistoryBody,
                 7,
@@ -1300,9 +1356,7 @@ if (memoryAnalysisForm) {
                 "Unable to load analysis history";
 
         } finally {
-
             refreshMemoryHistoryButton.disabled = false;
-
         }
     }
 
@@ -1312,12 +1366,10 @@ if (memoryAnalysisForm) {
     // ==========================================
 
     async function loadMemoryAnalysisDetail(analysisId, button) {
-
         button.disabled = true;
         button.textContent = "Loading...";
 
         try {
-
             const data = await fetchMemoryJSON(
                 `/api/memory/analyses/${analysisId}`
             );
@@ -1330,17 +1382,11 @@ if (memoryAnalysisForm) {
             );
 
         } catch (error) {
-
-            showMemoryMessage(
-                error.message,
-                "error"
-            );
+            showMemoryMessage(error.message, "error");
 
         } finally {
-
             button.disabled = false;
             button.textContent = "View Result";
-
         }
     }
 
@@ -1366,12 +1412,10 @@ if (memoryAnalysisForm) {
     );
 
     memoryEvidenceSelect.addEventListener("change", () => {
-
         memoryEvidenceSelect.dataset.previousSelection =
             memoryEvidenceSelect.value;
 
         loadMemoryHistory();
-
     });
 
 
@@ -1381,5 +1425,4 @@ if (memoryAnalysisForm) {
 
     loadMemoryEvidence();
     loadMemoryPlugins();
-
 }

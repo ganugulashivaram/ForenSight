@@ -283,7 +283,8 @@ def initialize_database():
                     CHECK (
                         role IN (
                             'ADMIN',
-                            'INVESTIGATOR'
+                            'INVESTIGATOR',
+                            'AUDITOR'
                         )
                     ),
 
@@ -302,6 +303,27 @@ def initialize_database():
         """)
 
         # --------------------------------------------------
+        # --------------------------------------------------
+        # CASE MEMBERSHIPS
+        # --------------------------------------------------
+
+        connection.execute("""
+            CREATE TABLE IF NOT EXISTS case_memberships (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                case_id INTEGER NOT NULL,
+                user_id INTEGER NOT NULL,
+                added_by INTEGER NOT NULL,
+                created_at TEXT NOT NULL,
+                FOREIGN KEY (case_id)
+                    REFERENCES cases(id) ON DELETE RESTRICT,
+                FOREIGN KEY (user_id)
+                    REFERENCES users(id) ON DELETE RESTRICT,
+                FOREIGN KEY (added_by)
+                    REFERENCES users(id) ON DELETE RESTRICT,
+                UNIQUE (case_id, user_id)
+            )
+        """)
+
         # DATABASE INDEXES
         # --------------------------------------------------
 
@@ -405,6 +427,14 @@ def initialize_database():
             """
             CREATE INDEX IF NOT EXISTS idx_forensic_reports_type
             ON forensic_reports(report_type)
+            """,
+            """
+            CREATE INDEX IF NOT EXISTS idx_case_memberships_case
+            ON case_memberships(case_id)
+            """,
+            """
+            CREATE INDEX IF NOT EXISTS idx_case_memberships_user
+            ON case_memberships(user_id)
             """,
             """
             CREATE INDEX IF NOT EXISTS idx_users_role
